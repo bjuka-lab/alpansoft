@@ -19,6 +19,7 @@ import {
   TableBody,
   TableCell,
 } from "@/components/ui/table";
+import { format } from "date-fns";
 
 export default function MaterialDetailPage({
   params,
@@ -38,7 +39,7 @@ export default function MaterialDetailPage({
     <div className="flex flex-col gap-8">
       <PageHeader
         title={expense.description}
-        description={`Details for material purchase on ${expense.date.toLocaleDateString()}`}
+        description={`Details for material purchase on ${format(expense.date, "LLL dd, y")}`}
       />
 
       <Card>
