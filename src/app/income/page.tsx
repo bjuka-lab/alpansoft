@@ -9,7 +9,7 @@ import { format } from "date-fns";
 
 import { mockIncome, type Income } from "@/lib/data";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import {
   Table,
