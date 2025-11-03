@@ -48,7 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SidebarHeader className="p-4"></SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
-            {navItems.map((item) => (
+            {navItems.map((item, index) => (
               <React.Fragment key={item.href}>
                 <SidebarMenuItem>
                   <SidebarMenuButton
@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-                {item.label === "Income" && <SidebarSeparator />}
+                {index < navItems.length - 1 && <SidebarSeparator />}
               </React.Fragment>
             ))}
           </SidebarMenu>
