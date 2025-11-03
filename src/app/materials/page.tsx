@@ -46,6 +46,7 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 
 const addMaterialBillSchema = z.object({
   date: z.date({
@@ -76,10 +77,11 @@ export default function MaterialsPage() {
     const newMaterialBill: Expense = {
       id: `exp${materialExpenses.length + 1 + mockExpenses.length}`,
       date: data.date,
-      description: data.supplier, // Using supplier as description for now
+      description: data.supplier,
       amount: data.value,
       category: "Materials",
-      client: data.destinatary, // Using destinatary as client for now
+      client: data.destinatary,
+      status: "Unpaid", 
     };
     setMaterialExpenses([newMaterialBill, ...materialExpenses]);
     toast({
@@ -99,6 +101,12 @@ export default function MaterialsPage() {
 
   const handleRowClick = (expenseId: string) => {
     router.push(`/materials/${expenseId}`);
+  };
+
+  const handleStatusChange = (id: string, status: "Paid" | "Unpaid") => {
+    setMaterialExpenses((prev) =>
+      prev.map((exp) => (exp.id === id ? { ...exp, status } : exp))
+    );
   };
 
   return (
@@ -123,22 +131,61 @@ export default function MaterialsPage() {
                 <TableHead>Supplier</TableHead>
                 <TableHead>Destinatary</TableHead>
                 <TableHead className="text-right">Value</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {materialExpenses.map((expense) => (
-                <TableRow
-                  key={expense.id}
-                  onClick={() => handleRowClick(expense.id)}
-                  className="cursor-pointer"
-                >
-                  <TableCell>
+                <TableRow key={expense.id}>
+                  <TableCell
+                    onClick={() => handleRowClick(expense.id)}
+                    className="cursor-pointer"
+                  >
                     {format(expense.date, "LLL dd, y")}
                   </TableCell>
-                  <TableCell className="font-medium">{expense.description}</TableCell>
-                  <TableCell>{expense.client || "-"}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell
+                    onClick={() => handleRowClick(expense.id)}
+                    className="font-medium cursor-pointer"
+                  >
+                    {expense.description}
+                  </TableCell>
+                  <TableCell
+                    onClick={() => handleRowClick(expense.id)}
+                    className="cursor-pointer"
+                  >
+                    {expense.client || "-"}
+                  </TableCell>
+                  <TableCell
+                    onClick={() => handleRowClick(expense.id)}
+                    className="text-right cursor-pointer"
+                  >
                     {formatCurrency(expense.amount)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={expense.status === "Paid" ? "secondary" : "destructive"}
+                    >
+                      {expense.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right space-x-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleStatusChange(expense.id, "Paid")}
+                      disabled={expense.status === "Paid"}
+                    >
+                      Paid
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleStatusChange(expense.id, "Unpaid")}
+                      disabled={expense.status === "Unpaid"}
+                    >
+                      Unpaid
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -266,5 +313,3 @@ export default function MaterialsPage() {
     </div>
   );
 }
-
-    
