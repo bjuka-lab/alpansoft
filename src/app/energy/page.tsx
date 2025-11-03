@@ -5,12 +5,12 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { CalendarIcon, Plus } from "lucide-react";
+import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 
 import { mockEnergyBills, type EnergyBill } from "@/lib/data";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import {
   Table,
@@ -46,6 +46,16 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const addEnergyBillSchema = z.object({
   supplier: z.string().min(1, "Supplier is required."),
@@ -61,6 +71,8 @@ type AddEnergyBillFormValues = z.infer<typeof addEnergyBillSchema>;
 
 export default function EnergyPage() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const [isAlertOpen, setIsAlertOpen] = React.useState(false);
+  const [billToDelete, setBillToDelete] = React.useState<EnergyBill | null>(null);
   const { toast } = useToast();
   const [energyBills, setEnergyBills] =
     React.useState<EnergyBill[]>(mockEnergyBills);
@@ -76,7 +88,7 @@ export default function EnergyPage() {
 
   function onSubmit(data: AddEnergyBillFormValues) {
     const newBill: EnergyBill = {
-      id: `eng${energyBills.length + 1}`,
+      id: `eng${energyBills.length + 1 + Date.now()}`,
       status: "Unpaid",
       ...data,
     };
@@ -103,6 +115,23 @@ export default function EnergyPage() {
       prev.map((bill) => (bill.id === id ? { ...bill, status } : bill))
     );
   };
+
+  const handleDeleteClick = (bill: EnergyBill) => {
+    setBillToDelete(bill);
+    setIsAlertOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!billToDelete) return;
+    setEnergyBills(energyBills.filter((bill) => bill.id !== billToDelete.id));
+    toast({
+      title: "Energy Bill Deleted",
+      description: `The bill from ${billToDelete.supplier} has been removed.`,
+    });
+    setIsAlertOpen(false);
+    setBillToDelete(null);
+  };
+
 
   return (
     <div className="flex flex-col gap-8">
@@ -164,6 +193,14 @@ export default function EnergyPage() {
                       disabled={bill.status === "Unpaid"}
                     >
                       Unpaid
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDeleteClick(bill)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span className="sr-only">Delete</span>
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -296,6 +333,30 @@ export default function EnergyPage() {
           </Form>
         </SheetContent>
       </Sheet>
+
+      <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the bill from{" "}
+              <span className="font-medium">
+                {billToDelete?.supplier}
+              </span>
+              .
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              className={cn(buttonVariants({ variant: "destructive" }))}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
