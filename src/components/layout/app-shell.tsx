@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   LayoutDashboard,
   TrendingUp,
-  TrendingDown,
   Users,
   Building,
   Zap,
@@ -31,7 +30,6 @@ import { Button } from "@/components/ui/button";
 const navItems = [
   { href: "/", label: "Graphics", icon: LayoutDashboard },
   { href: "/income", label: "Income", icon: TrendingUp },
-  { href: "/expenses", label: "Expenses", icon: TrendingDown },
   { href: "/materials", label: "Materials", icon: Hammer },
   { href: "/energy", label: "Energy", icon: Zap },
   { href: "/tax", label: "Tax", icon: Landmark },
