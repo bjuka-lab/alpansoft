@@ -12,6 +12,7 @@ import {
   Building,
   Zap,
   Landmark,
+  CreditCard,
 } from "lucide-react";
 import {
   SidebarProvider,
@@ -32,6 +33,7 @@ const navItems = [
   { href: "/materials", label: "Materials", icon: TrendingDown },
   { href: "/energy", label: "Energy", icon: Zap },
   { href: "/tax", label: "Tax", icon: Landmark },
+  { href: "/credit", label: "Credit", icon: CreditCard },
   { href: "/employees", label: "Employees", icon: Users },
 ];
 
