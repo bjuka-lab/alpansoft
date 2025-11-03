@@ -12,6 +12,8 @@ export type Expense = {
   description: string;
   amount: number;
   category: "Materials" | "Salaries" | "Energy" | "Taxes" | "Credit Installments" | "Other";
+  client?: string;
+  project?: string;
 };
 
 export type Employee = {
@@ -40,12 +42,12 @@ export const mockIncome: Income[] = [
 ];
 
 export const mockExpenses: Expense[] = [
-  { id: "exp1", date: new Date("2024-07-01"), description: "Raw materials for Q3", amount: 1500, category: "Materials" },
+  { id: "exp1", date: new Date("2024-07-01"), description: "Raw materials for Q3", amount: 1500, category: "Materials", client: "Client A", project: "Project X" },
   { id: "exp2", date: new Date("2024-07-05"), description: "Electricity bill", amount: 350, category: "Energy" },
   { id: "exp3", date: new Date("2024-07-10"), description: "July salaries", amount: 8000, category: "Salaries" },
   { id: "exp4", date: new Date("2024-07-20"), description: "Q2 VAT", amount: 1800, category: "Taxes" },
   { id: "exp5", date: new Date("2024-07-25"), description: "Bank loan installment", amount: 1200, category: "Credit Installments" },
-  { id: "exp6", date: new Date("2024-06-01"), description: "Steel supply", amount: 2200, category: "Materials" },
+  { id: "exp6", date: new Date("2024-06-01"), description: "Steel supply", amount: 2200, category: "Materials", client: "Client B", project: "Project Y" },
   { id: "exp7", date: new Date("2024-06-05"), description: "June salaries", amount: 7800, category: "Salaries" },
 ];
 

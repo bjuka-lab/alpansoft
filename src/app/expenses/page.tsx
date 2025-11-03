@@ -59,6 +59,8 @@ const addExpenseSchema = z.object({
   description: z.string().min(1, "Description is required."),
   amount: z.coerce.number().positive("Amount must be positive."),
   category: z.enum(["Materials", "Salaries", "Energy", "Taxes", "Credit Installments", "Other"]),
+  client: z.string().optional(),
+  project: z.string().optional(),
   attachment: z.any().optional(),
 });
 
@@ -119,6 +121,8 @@ export default function ExpensesPage() {
                 <TableHead>Date</TableHead>
                 <TableHead>Description</TableHead>
                 <TableHead>Category</TableHead>
+                <TableHead>Client</TableHead>
+                <TableHead>Project</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
               </TableRow>
             </TableHeader>
@@ -130,6 +134,8 @@ export default function ExpensesPage() {
                   </TableCell>
                   <TableCell className="font-medium">{expense.description}</TableCell>
                   <TableCell>{expense.category}</TableCell>
+                  <TableCell>{expense.client}</TableCell>
+                  <TableCell>{expense.project}</TableCell>
                   <TableCell className="text-right">
                     {formatCurrency(expense.amount)}
                   </TableCell>
@@ -150,7 +156,7 @@ export default function ExpensesPage() {
                   Enter the details of the new expense.
                 </SheetDescription>
               </SheetHeader>
-              <div className="flex-1 space-y-4 py-4">
+              <div className="flex-1 space-y-4 py-4 overflow-y-auto pr-4">
                 <FormField
                   control={form.control}
                   name="date"
@@ -252,6 +258,34 @@ export default function ExpensesPage() {
 
                 <FormField
                   control={form.control}
+                  name="client"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Client</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., Client Name" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="project"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Project</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., Project Name" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
                   name="attachment"
                   render={({ field }) => (
                     <FormItem>
@@ -265,7 +299,7 @@ export default function ExpensesPage() {
                 />
               </div>
 
-              <SheetFooter>
+              <SheetFooter className="pt-4">
                 <Button variant="outline" onClick={() => setIsSheetOpen(false)}>
                   Cancel
                 </Button>
