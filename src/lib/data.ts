@@ -62,6 +62,15 @@ export type TaxBill = {
   notes?: string;
 };
 
+export type BankAndLeasingBill = {
+  id: string;
+  date: Date;
+  description: string;
+  type: "Bank" | "Leasing";
+  value: number;
+  notes?: string;
+};
+
 export const mockIncome: Income[] = [
   { id: "inc1", date: new Date("2024-07-15"), description: "Sale of 100 widgets", amount: 5000, category: "Product Sales" },
   { id: "inc2", date: new Date("2024-07-18"), description: "Consulting services", amount: 2500, category: "Service Fees" },
@@ -120,6 +129,10 @@ export const mockTaxBills: TaxBill[] = [
   { id: "tax2", date: new Date("2024-07-31"), directory: "Corporate Income Tax", value: 4500, notes: "Advance payment for corporate tax." },
 ];
 
+export const mockBankAndLeasingBills: BankAndLeasingBill[] = [
+  { id: "bnl1", date: new Date("2024-07-25"), description: "Bank loan installment", type: "Bank", value: 1200, notes: "Monthly payment for loan #12345" },
+  { id: "bnl2", date: new Date("2024-08-01"), description: "Equipment lease payment", type: "Leasing", value: 600, notes: "Lease for heavy machinery" },
+];
 
 export const mockExpenseChartData = [
     { category: "Materials", total: 3700 },
