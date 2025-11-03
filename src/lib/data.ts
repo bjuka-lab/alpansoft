@@ -31,11 +31,10 @@ export type MaterialDetail = {
 export type Employee = {
   id: string;
   name: string;
+  surname: string;
   position: string;
-  email: string;
-  phone: string;
-  hireDate: Date;
-  salary: number;
+  netSalary: number;
+  tax: number;
 };
 
 export type PaymentAlert = {
@@ -83,9 +82,9 @@ export const mockMaterialDetails: MaterialDetail[] = [
 
 
 export const mockEmployees: Employee[] = [
-    { id: 'emp1', name: 'John Doe', position: 'Machinist', email: 'john.d@example.com', phone: '123-456-7890', hireDate: new Date('2022-01-15'), salary: 4000 },
-    { id: 'emp2', name: 'Jane Smith', position: 'Accountant', email: 'jane.s@example.com', phone: '123-456-7891', hireDate: new Date('2021-03-20'), salary: 4500 },
-    { id: 'emp3', name: 'Peter Jones', position: 'Supervisor', email: 'peter.j@example.com', phone: '123-456-7892', hireDate: new Date('2020-08-10'), salary: 5500 },
+    { id: 'emp1', name: 'John', surname: 'Doe', position: 'Machinist', netSalary: 4000, tax: 800 },
+    { id: 'emp2', name: 'Jane', surname: 'Smith', position: 'Accountant', netSalary: 4500, tax: 900 },
+    { id: 'emp3', name: 'Peter', surname: 'Jones', position: 'Supervisor', netSalary: 5500, tax: 1100 },
 ];
 
 export const mockPaymentAlerts: PaymentAlert[] = [
