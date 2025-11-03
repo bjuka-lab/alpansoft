@@ -59,6 +59,7 @@ const addExpenseSchema = z.object({
   description: z.string().min(1, "Description is required."),
   amount: z.coerce.number().positive("Amount must be positive."),
   category: z.enum(["Materials", "Salaries", "Energy", "Taxes", "Credit Installments", "Other"]),
+  attachment: z.any().optional(),
 });
 
 type AddExpenseFormValues = z.infer<typeof addExpenseSchema>;
@@ -244,6 +245,20 @@ export default function ExpensesPage() {
                           <SelectItem value="Other">Other</SelectItem>
                         </SelectContent>
                       </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="attachment"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Attach Document (PDF)</FormLabel>
+                      <FormControl>
+                        <Input type="file" accept=".pdf" {...form.register("attachment")} />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
