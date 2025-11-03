@@ -45,6 +45,15 @@ export type PaymentAlert = {
   status: "Overdue" | "Upcoming";
 };
 
+export type EnergyBill = {
+  id: string;
+  supplier: string;
+  description: string;
+  date: Date;
+  value: number;
+  destinatary: string;
+};
+
 export const mockIncome: Income[] = [
   { id: "inc1", date: new Date("2024-07-15"), description: "Sale of 100 widgets", amount: 5000, category: "Product Sales" },
   { id: "inc2", date: new Date("2024-07-18"), description: "Consulting services", amount: 2500, category: "Service Fees" },
@@ -80,7 +89,6 @@ export const mockMaterialDetails: MaterialDetail[] = [
   },
 ];
 
-
 export const mockEmployees: Employee[] = [
     { id: 'emp1', name: 'John', surname: 'Doe', position: 'Machinist', netSalary: 4000, tax: 800 },
     { id: 'emp2', name: 'Jane', surname: 'Smith', position: 'Accountant', netSalary: 4500, tax: 900 },
@@ -91,6 +99,12 @@ export const mockPaymentAlerts: PaymentAlert[] = [
   { id: "alert1", title: "Corporate Tax Filing", dueDate: new Date("2024-07-31"), amount: 4500, status: "Upcoming" },
   { id: "alert2", title: "Supplier Invoice #5822", dueDate: new Date("2024-07-10"), amount: 850, status: "Overdue" },
   { id: "alert3", title: "Equipment Lease", dueDate: new Date("2024-08-01"), amount: 600, status: "Upcoming" },
+];
+
+export const mockEnergyBills: EnergyBill[] = [
+  { id: "eng1", supplier: "City Electric", description: "Monthly electricity bill for the main office.", date: new Date("2024-07-05"), value: 280, destinatary: "Main Office" },
+  { id: "eng2", supplier: "City Electric", description: "Monthly electricity bill for the workshop.", date: new Date("2024-07-05"), value: 750, destinatary: "Workshop" },
+  { id: "eng3", supplier: "National Gas", description: "Monthly gas bill for the main office.", date: new Date("2024-07-08"), value: 120, destinatary: "Main Office" },
 ];
 
 export const mockExpenseChartData = [

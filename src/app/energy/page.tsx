@@ -1,23 +1,265 @@
+"use client";
 
+import * as React from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { CalendarIcon, Plus } from "lucide-react";
+import { format } from "date-fns";
+
+import { mockEnergyBills, type EnergyBill } from "@/lib/data";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from "@/components/ui/table";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetFooter,
+} from "@/components/ui/sheet";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent } from "@/components/ui/card";
+
+const addEnergyBillSchema = z.object({
+  supplier: z.string().min(1, "Supplier is required."),
+  description: z.string().min(1, "Description is required."),
+  date: z.date({
+    required_error: "A date is required.",
+  }),
+  value: z.coerce.number().positive("Value must be a positive number."),
+  destinatary: z.string().min(1, "Destinatary is required."),
+});
+
+type AddEnergyBillFormValues = z.infer<typeof addEnergyBillSchema>;
 
 export default function EnergyPage() {
+  const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const { toast } = useToast();
+  const [energyBills, setEnergyBills] =
+    React.useState<EnergyBill[]>(mockEnergyBills);
+
+  const form = useForm<AddEnergyBillFormValues>({
+    resolver: zodResolver(addEnergyBillSchema),
+    defaultValues: {
+      supplier: "",
+      description: "",
+      destinatary: "",
+    },
+  });
+
+  function onSubmit(data: AddEnergyBillFormValues) {
+    const newBill: EnergyBill = {
+      id: `eng${energyBills.length + 1}`,
+      ...data,
+    };
+    setEnergyBills([newBill, ...energyBills]);
+    toast({
+      title: "Energy Bill Added",
+      description: `Bill from ${
+        data.supplier
+      } for ${formatCurrency(data.value)} has been recorded.`,
+    });
+    setIsSheetOpen(false);
+    form.reset();
+  }
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(amount);
+  };
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Energy"
         description="Monitor and manage energy consumption and costs."
+        actions={
+          <Button onClick={() => setIsSheetOpen(true)}>
+            <Plus className="mr-2" />
+            Add Energy Bill
+          </Button>
+        }
       />
-      <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm">
-        <div className="flex flex-col items-center gap-1 text-center">
-          <h3 className="text-2xl font-bold tracking-tight">
-            Energy tracking coming soon
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            This section will allow you to monitor energy usage and related expenses.
-          </p>
-        </div>
-      </div>
+
+      <Card>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Supplier</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Destinatary</TableHead>
+                <TableHead className="text-right">Value</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {energyBills.map((bill) => (
+                <TableRow key={bill.id}>
+                  <TableCell className="font-medium">{bill.supplier}</TableCell>
+                  <TableCell>{bill.description}</TableCell>
+                  <TableCell>{format(bill.date, "LLL dd, y")}</TableCell>
+                  <TableCell>{bill.destinatary}</TableCell>
+                  <TableCell className="text-right">
+                    {formatCurrency(bill.value)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+        <SheetContent className="sm:max-w-lg">
+          <Form {...form}>
+            <form
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="flex h-full flex-col"
+            >
+              <SheetHeader>
+                <SheetTitle>Add New Energy Bill</SheetTitle>
+                <SheetDescription>
+                  Enter the details for the new energy bill.
+                </SheetDescription>
+              </SheetHeader>
+              <div className="flex-1 space-y-4 py-4 overflow-y-auto pr-4">
+                <FormField
+                  control={form.control}
+                  name="supplier"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Supplier</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., City Electric" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., Monthly electricity bill" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="date"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Date</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "pl-3 text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value ? (
+                                format(field.value, "PPP")
+                              ) : (
+                                <span>Pick a date</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) =>
+                              date > new Date() || date < new Date("1900-01-01")
+                            }
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="value"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Value</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="0.00" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="destinatary"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Destinatary</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., Main Office" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <SheetFooter className="pt-4">
+                <Button variant="outline" onClick={() => setIsSheetOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit">Save Bill</Button>
+              </SheetFooter>
+            </form>
+          </Form>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
