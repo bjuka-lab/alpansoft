@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -78,12 +77,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarContent>
       </Sidebar>
       <SidebarInset className="p-4 md:p-8">
-        <div className="flex items-center gap-4 mb-6">
-            <SidebarTrigger className="md:hidden" />
-            <div className="md:hidden flex items-center gap-2">
-                <Building className="h-6 w-6" />
-                <h1 className="text-xl font-semibold">Alpantek FinTrack</h1>
-            </div>
+        <div className="flex items-center gap-4 mb-6 md:hidden">
+            <SidebarTrigger />
         </div>
         {children}
       </SidebarInset>
