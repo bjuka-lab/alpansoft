@@ -1,4 +1,3 @@
-
 export type Income = {
   id: string;
   date: Date;
