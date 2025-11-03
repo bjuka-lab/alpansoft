@@ -73,6 +73,7 @@ export type BankAndLeasingBill = {
   type: "Bank" | "Leasing";
   value: number;
   notes?: string;
+  status?: "Paid" | "Unpaid";
 };
 
 export const mockIncome: Income[] = [
@@ -134,8 +135,8 @@ export const mockTaxBills: TaxBill[] = [
 ];
 
 export const mockBankAndLeasingBills: BankAndLeasingBill[] = [
-  { id: "bnl1", date: new Date("2024-07-25"), description: "Bank loan installment", type: "Bank", value: 1200, notes: "Monthly payment for loan #12345" },
-  { id: "bnl2", date: new Date("2024-08-01"), description: "Equipment lease payment", type: "Leasing", value: 600, notes: "Lease for heavy machinery" },
+  { id: "bnl1", date: new Date("2024-07-25"), description: "Bank loan installment", type: "Bank", value: 1200, notes: "Monthly payment for loan #12345", status: "Paid" },
+  { id: "bnl2", date: new Date("2024-08-01"), description: "Equipment lease payment", type: "Leasing", value: 600, notes: "Lease for heavy machinery", status: "Unpaid" },
 ];
 
 export const mockExpenseChartData = [
