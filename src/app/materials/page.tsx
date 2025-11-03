@@ -1,6 +1,7 @@
+
 import { PageHeader } from "@/components/shared/page-header";
 
-export default function ExpensesPage() {
+export default function MaterialsPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
