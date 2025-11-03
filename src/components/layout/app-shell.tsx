@@ -33,7 +33,7 @@ const navItems = [
   { href: "/materials", label: "Materials", icon: TrendingDown },
   { href: "/energy", label: "Energy", icon: Zap },
   { href: "/tax", label: "Tax", icon: Landmark },
-  { href: "/credit", label: "Credit", icon: CreditCard },
+  { href: "/bank-and-leasing", label: "Bank and Leasing", icon: CreditCard },
   { href: "/employees", label: "Employees", icon: Users },
 ];
 
