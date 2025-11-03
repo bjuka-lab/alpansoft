@@ -16,6 +16,7 @@ import {
   TableHead,
   TableBody,
   TableCell,
+  TableFooter,
 } from "@/components/ui/table";
 import {
   Sheet,
@@ -23,7 +24,6 @@ import {
   SheetHeader,
   SheetTitle,
   SheetDescription,
-  SheetFooter,
 } from "@/components/ui/sheet";
 import {
   Form,
@@ -82,6 +82,11 @@ export default function EmployeesPage() {
     }).format(amount);
   };
 
+  const totalMonthlyCost = employees.reduce(
+    (total, employee) => total + employee.netSalary + employee.tax,
+    0
+  );
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
@@ -122,6 +127,12 @@ export default function EmployeesPage() {
                 </TableRow>
               ))}
             </TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell colSpan={4} className="text-right font-bold">Total Monthly Cost</TableCell>
+                <TableCell className="text-right font-bold">{formatCurrency(totalMonthlyCost)}</TableCell>
+              </TableRow>
+            </TableFooter>
           </Table>
         </CardContent>
       </Card>
