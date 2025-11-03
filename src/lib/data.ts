@@ -63,6 +63,7 @@ export type TaxBill = {
   directory: string;
   value: number;
   notes?: string;
+  status?: "Paid" | "Unpaid";
 };
 
 export type BankAndLeasingBill = {
@@ -128,8 +129,8 @@ export const mockEnergyBills: EnergyBill[] = [
 ];
 
 export const mockTaxBills: TaxBill[] = [
-  { id: "tax1", date: new Date("2024-07-20"), directory: "Q2 VAT", value: 1800, notes: "VAT payment for the second quarter." },
-  { id: "tax2", date: new Date("2024-07-31"), directory: "Corporate Income Tax", value: 4500, notes: "Advance payment for corporate tax." },
+  { id: "tax1", date: new Date("2024-07-20"), directory: "Q2 VAT", value: 1800, notes: "VAT payment for the second quarter.", status: "Unpaid" },
+  { id: "tax2", date: new Date("2024-07-31"), directory: "Corporate Income Tax", value: 4500, notes: "Advance payment for corporate tax.", status: "Paid" },
 ];
 
 export const mockBankAndLeasingBills: BankAndLeasingBill[] = [

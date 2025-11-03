@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 const addTaxBillSchema = z.object({
   date: z.date({
@@ -74,6 +75,7 @@ export default function TaxPage() {
   function onSubmit(data: AddTaxBillFormValues) {
     const newBill: TaxBill = {
       id: `tax${taxBills.length + 1}`,
+      status: "Unpaid",
       ...data,
     };
     setTaxBills([newBill, ...taxBills]);
@@ -92,6 +94,12 @@ export default function TaxPage() {
       style: "currency",
       currency: "USD",
     }).format(amount);
+  };
+
+  const handleStatusChange = (id: string, status: "Paid" | "Unpaid") => {
+    setTaxBills((prev) =>
+      prev.map((bill) => (bill.id === id ? { ...bill, status } : bill))
+    );
   };
 
   return (
@@ -116,6 +124,8 @@ export default function TaxPage() {
                 <TableHead>Directory</TableHead>
                 <TableHead>Notes</TableHead>
                 <TableHead className="text-right">Value</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -126,6 +136,31 @@ export default function TaxPage() {
                   <TableCell>{bill.notes}</TableCell>
                   <TableCell className="text-right">
                     {formatCurrency(bill.value)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={bill.status === "Paid" ? "secondary" : "destructive"}
+                    >
+                      {bill.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right space-x-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleStatusChange(bill.id, "Paid")}
+                      disabled={bill.status === "Paid"}
+                    >
+                      Paid
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleStatusChange(bill.id, "Unpaid")}
+                      disabled={bill.status === "Unpaid"}
+                    >
+                      Unpaid
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
