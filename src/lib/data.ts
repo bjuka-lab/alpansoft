@@ -1,3 +1,4 @@
+
 export type Income = {
   id: string;
   date: Date;
@@ -53,6 +54,7 @@ export type EnergyBill = {
   date: Date;
   value: number;
   destinatary: string;
+  status?: "Paid" | "Unpaid";
 };
 
 export type TaxBill = {
@@ -120,9 +122,9 @@ export const mockPaymentAlerts: PaymentAlert[] = [
 ];
 
 export const mockEnergyBills: EnergyBill[] = [
-  { id: "eng1", supplier: "City Electric", description: "Monthly electricity bill for the main office.", date: new Date("2024-07-05"), value: 280, destinatary: "Main Office" },
-  { id: "eng2", supplier: "City Electric", description: "Monthly electricity bill for the workshop.", date: new Date("2024-07-05"), value: 750, destinatary: "Workshop" },
-  { id: "eng3", supplier: "National Gas", description: "Monthly gas bill for the main office.", date: new Date("2024-07-08"), value: 120, destinatary: "Main Office" },
+  { id: "eng1", supplier: "City Electric", description: "Monthly electricity bill for the main office.", date: new Date("2024-07-05"), value: 280, destinatary: "Main Office", status: "Paid" },
+  { id: "eng2", supplier: "City Electric", description: "Monthly electricity bill for the workshop.", date: new Date("2024-07-05"), value: 750, destinatary: "Workshop", status: "Unpaid" },
+  { id: "eng3", supplier: "National Gas", description: "Monthly gas bill for the main office.", date: new Date("2024-07-08"), value: 120, destinatary: "Main Office", status: "Paid" },
 ];
 
 export const mockTaxBills: TaxBill[] = [
