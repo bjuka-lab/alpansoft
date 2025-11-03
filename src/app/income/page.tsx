@@ -1,0 +1,277 @@
+"use client";
+
+import * as React from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { CalendarIcon, Plus } from "lucide-react";
+import { format } from "date-fns";
+
+import { mockIncome, type Income } from "@/lib/data";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/shared/page-header";
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from "@/components/ui/table";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetFooter,
+} from "@/components/ui/sheet";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent } from "@/components/ui/card";
+
+const addIncomeSchema = z.object({
+  date: z.date({
+    required_error: "A date is required.",
+  }),
+  description: z.string().min(1, "Description is required."),
+  amount: z.coerce.number().positive("Amount must be positive."),
+  category: z.enum(["Product Sales", "Service Fees", "Other"]),
+  invoice: z.any().optional(),
+});
+
+type AddIncomeFormValues = z.infer<typeof addIncomeSchema>;
+
+export default function IncomePage() {
+  const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const { toast } = useToast();
+  const [incomes, setIncomes] = React.useState<Income[]>(mockIncome);
+
+  const form = useForm<AddIncomeFormValues>({
+    resolver: zodResolver(addIncomeSchema),
+    defaultValues: {
+      category: "Product Sales",
+      description: "",
+    },
+  });
+
+  function onSubmit(data: AddIncomeFormValues) {
+    const newIncome: Income = {
+      id: `inc${incomes.length + 1}`,
+      ...data,
+    };
+    setIncomes([newIncome, ...incomes]);
+    toast({
+      title: "Income Added",
+      description: `Successfully recorded ${formatCurrency(data.amount)}.`,
+    });
+    setIsSheetOpen(false);
+    form.reset();
+  }
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(amount);
+  };
+
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        title="Income"
+        description="Record and categorize all incoming funds."
+        actions={
+          <Button onClick={() => setIsSheetOpen(true)}>
+            <Plus className="mr-2" />
+            Add Income
+          </Button>
+        }
+      />
+      
+      <Card>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {incomes.map((income) => (
+                <TableRow key={income.id}>
+                  <TableCell>
+                    {format(income.date, "LLL dd, y")}
+                  </TableCell>
+                  <TableCell className="font-medium">{income.description}</TableCell>
+                  <TableCell>{income.category}</TableCell>
+                  <TableCell className="text-right">
+                    {formatCurrency(income.amount)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+        <SheetContent className="sm:max-w-lg">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="flex h-full flex-col">
+              <SheetHeader>
+                <SheetTitle>Add New Income</SheetTitle>
+                <SheetDescription>
+                  Enter the details of the new income received.
+                </SheetDescription>
+              </SheetHeader>
+              <div className="flex-1 space-y-4 py-4">
+                <FormField
+                  control={form.control}
+                  name="date"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Date</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "pl-3 text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value ? (
+                                format(field.value, "PPP")
+                              ) : (
+                                <span>Pick a date</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) =>
+                              date > new Date() || date < new Date("1900-01-01")
+                            }
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., Sale of 500 units" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="amount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Amount</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="0.00" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="category"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Category</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a category" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Product Sales">Product Sales</SelectItem>
+                          <SelectItem value="Service Fees">Service Fees</SelectItem>
+                          <SelectItem value="Other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="invoice"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Attach Invoice (PDF)</FormLabel>
+                      <FormControl>
+                        <Input type="file" accept=".pdf" {...form.register("invoice")} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <SheetFooter>
+                <Button variant="secondary" onClick={() => setIsSheetOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="solid">Save Income</Button>
+              </SheetFooter>
+            </form>
+          </Form>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
