@@ -1,23 +1,67 @@
+"use client";
 
+import * as React from "react";
+import { format } from "date-fns";
+
+import { mockExpenses, type Expense } from "@/lib/data";
 import { PageHeader } from "@/components/shared/page-header";
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from "@/components/ui/table";
+import { Card, CardContent } from "@/components/ui/card";
 
 export default function MaterialsPage() {
+  const [materialExpenses] = React.useState<Expense[]>(
+    mockExpenses.filter((expense) => expense.category === "Materials")
+  );
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(amount);
+  };
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Materials"
         description="Manage material inventory and purchasing."
       />
-      <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm">
-        <div className="flex flex-col items-center gap-1 text-center">
-          <h3 className="text-2xl font-bold tracking-tight">
-            Materials management coming soon
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            This section will allow you to manage material inventory and purchasing.
-          </p>
-        </div>
-      </div>
+      
+      <Card>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {materialExpenses.map((expense) => (
+                <TableRow key={expense.id}>
+                  <TableCell>
+                    {format(expense.date, "LLL dd, y")}
+                  </TableCell>
+                  <TableCell className="font-medium">{expense.description}</TableCell>
+                  <TableCell>{expense.category}</TableCell>
+                  <TableCell className="text-right">
+                    {formatCurrency(expense.amount)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 }
