@@ -4,12 +4,12 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { CalendarIcon, Plus } from "lucide-react";
+import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 
 import { mockTaxBills, type TaxBill } from "@/lib/data";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import {
   Table,
@@ -46,6 +46,16 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const addTaxBillSchema = z.object({
   date: z.date({
@@ -61,6 +71,8 @@ type AddTaxBillFormValues = z.infer<typeof addTaxBillSchema>;
 
 export default function TaxPage() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const [isAlertOpen, setIsAlertOpen] = React.useState(false);
+  const [billToDelete, setBillToDelete] = React.useState<TaxBill | null>(null);
   const { toast } = useToast();
   const [taxBills, setTaxBills] = React.useState<TaxBill[]>(mockTaxBills);
 
@@ -74,7 +86,7 @@ export default function TaxPage() {
 
   function onSubmit(data: AddTaxBillFormValues) {
     const newBill: TaxBill = {
-      id: `tax${taxBills.length + 1}`,
+      id: `tax${taxBills.length + 1 + Date.now()}`,
       status: "Unpaid",
       ...data,
     };
@@ -100,6 +112,22 @@ export default function TaxPage() {
     setTaxBills((prev) =>
       prev.map((bill) => (bill.id === id ? { ...bill, status } : bill))
     );
+  };
+
+  const handleDeleteClick = (bill: TaxBill) => {
+    setBillToDelete(bill);
+    setIsAlertOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!billToDelete) return;
+    setTaxBills(taxBills.filter((bill) => bill.id !== billToDelete.id));
+    toast({
+      title: "Tax Bill Deleted",
+      description: `The bill for ${billToDelete.directory} has been removed.`,
+    });
+    setIsAlertOpen(false);
+    setBillToDelete(null);
   };
 
   return (
@@ -160,6 +188,14 @@ export default function TaxPage() {
                       disabled={bill.status === "Unpaid"}
                     >
                       Unpaid
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDeleteClick(bill)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span className="sr-only">Delete</span>
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -299,6 +335,30 @@ export default function TaxPage() {
           </Form>
         </SheetContent>
       </Sheet>
+
+      <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the bill for{" "}
+              <span className="font-medium">
+                {billToDelete?.directory}
+              </span>
+              .
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              className={cn(buttonVariants({ variant: "destructive" }))}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
