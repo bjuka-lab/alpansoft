@@ -30,7 +30,7 @@ import { Button } from "@/components/ui/button";
 const navItems = [
   { href: "/", label: "Graphics", icon: LayoutDashboard },
   { href: "/income", label: "Income", icon: TrendingUp },
-  { href: "/materials", label: "Materials", icon: TrendingDown },
+  { href: "/expenses", label: "Expenses", icon: TrendingDown },
   { href: "/energy", label: "Energy", icon: Zap },
   { href: "/tax", label: "Tax", icon: Landmark },
   { href: "/bank-and-leasing", label: "Bank and Leasing", icon: CreditCard },
@@ -53,6 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     asChild
                     isActive={pathname === item.href}
                     variant={pathname === item.href ? "solid" : "ghost"}
+                    className="font-medium"
                   >
                     <Link href={item.href}>
                       <item.icon />
