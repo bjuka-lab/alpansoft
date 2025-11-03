@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button";
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/income", label: "Income", icon: TrendingUp },
-  { href: "/expenses", label: "Expenses", icon: TrendingDown },
+  { href: "/expenses", label: "Materials", icon: TrendingDown },
   { href: "/employees", label: "Employees", icon: Users },
 ];
 

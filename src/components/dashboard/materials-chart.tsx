@@ -20,11 +20,11 @@ const chartConfig = {
   },
 };
 
-export function ExpensesChart() {
+export function MaterialsChart() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Expense Categories</CardTitle>
+        <CardTitle>Material Categories</CardTitle>
         <CardDescription>
           A visual comparison of spending across categories.
         </CardDescription>
