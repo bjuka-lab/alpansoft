@@ -10,16 +10,17 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "border-2 border-primary bg-background text-primary shadow-sm hover:bg-primary hover:text-primary-foreground active:shadow-inner",
+          "border-2 border-primary bg-background text-primary shadow-[2px_2px_0px_#000] transition-all ease-in hover:bg-primary hover:text-primary-foreground active:translate-x-px active:translate-y-px active:shadow-[inset_2px_2px_0px_#000]",
         destructive:
-          "border-2 border-destructive bg-background text-destructive shadow-sm hover:bg-destructive hover:text-destructive-foreground active:shadow-inner",
+          "border-2 border-destructive bg-background text-destructive shadow-[2px_2px_0px_hsl(var(--destructive))] transition-all ease-in hover:bg-destructive hover:text-destructive-foreground active:translate-x-px active:translate-y-px active:shadow-[inset_2px_2px_0px_hsl(var(--destructive))]",
         outline:
           "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        solid: "bg-primary text-primary-foreground hover:bg-primary/90",
+        solid:
+          "bg-primary text-primary-foreground shadow-[2px_2px_0px_#000] transition-all ease-in hover:bg-primary/90 active:translate-x-px active:translate-y-px active:shadow-[inset_2px_2px_0px_#000]",
       },
       size: {
         default: "h-10 px-4 py-2",

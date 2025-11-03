@@ -263,7 +263,7 @@ export default function IncomePage() {
               </div>
 
               <SheetFooter>
-                <Button variant="secondary" onClick={() => setIsSheetOpen(false)}>
+                <Button variant="outline" onClick={() => setIsSheetOpen(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" variant="solid">Save Income</Button>
