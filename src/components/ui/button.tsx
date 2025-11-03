@@ -20,6 +20,7 @@ const buttonVariants = cva(
         ghost: "hover:bg-accent hover:text-accent-foreground",
         solid:
           "bg-primary text-primary-foreground shadow-[2px_2px_0px_#000] transition-all ease-in hover:bg-primary/90 active:translate-x-px active:translate-y-px active:shadow-[inset_2px_2px_0px_#000]",
+        link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
         default: "h-10 px-4 py-2",

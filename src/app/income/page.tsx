@@ -4,7 +4,7 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { CalendarIcon, Plus } from "lucide-react";
+import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 
 import { mockIncome, type Income } from "@/lib/data";
@@ -51,6 +51,16 @@ import {
 } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const addIncomeSchema = z.object({
   date: z.date({
@@ -66,6 +76,8 @@ type AddIncomeFormValues = z.infer<typeof addIncomeSchema>;
 
 export default function IncomePage() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const [isAlertOpen, setIsAlertOpen] = React.useState(false);
+  const [incomeToDelete, setIncomeToDelete] = React.useState<Income | null>(null);
   const { toast } = useToast();
   const [incomes, setIncomes] = React.useState<Income[]>(mockIncome);
 
@@ -79,7 +91,7 @@ export default function IncomePage() {
 
   function onSubmit(data: AddIncomeFormValues) {
     const newIncome: Income = {
-      id: `inc${incomes.length + 1}`,
+      id: `inc${incomes.length + 1 + Date.now()}`, // More unique ID
       ...data,
     };
     setIncomes([newIncome, ...incomes]);
@@ -90,6 +102,22 @@ export default function IncomePage() {
     setIsSheetOpen(false);
     form.reset();
   }
+
+  const handleDeleteClick = (income: Income) => {
+    setIncomeToDelete(income);
+    setIsAlertOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!incomeToDelete) return;
+    setIncomes(incomes.filter((income) => income.id !== incomeToDelete.id));
+    toast({
+      title: "Income Deleted",
+      description: `${incomeToDelete.description} has been removed.`,
+    });
+    setIsAlertOpen(false);
+    setIncomeToDelete(null);
+  };
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -120,6 +148,7 @@ export default function IncomePage() {
                 <TableHead>Description</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -132,6 +161,16 @@ export default function IncomePage() {
                   <TableCell>{income.category}</TableCell>
                   <TableCell className="text-right">
                     {formatCurrency(income.amount)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDeleteClick(income)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span className="sr-only">Delete</span>
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -272,6 +311,31 @@ export default function IncomePage() {
           </Form>
         </SheetContent>
       </Sheet>
+
+      <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the income
+              entry for{" "}
+              <span className="font-medium">
+                {incomeToDelete?.description}
+              </span>
+              .
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              className={cn(buttonVariants({ variant: "destructive" }))}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
