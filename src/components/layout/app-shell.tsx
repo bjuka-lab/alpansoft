@@ -43,17 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <Sidebar>
-        <SidebarHeader className="p-4">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="shrink-0">
-              <Building className="h-5 w-5" />
-            </Button>
-            <div className="flex flex-col">
-              <h2 className="text-lg font-semibold">Alpantek</h2>
-              <p className="text-sm text-muted-foreground">FinTrack</p>
-            </div>
-          </div>
-        </SidebarHeader>
+        <SidebarHeader className="p-4"></SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
             {navItems.map((item) => (
@@ -77,8 +67,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarContent>
       </Sidebar>
       <SidebarInset className="p-4 md:p-8">
-        <div className="flex items-center gap-4 mb-6 md:hidden">
-            <SidebarTrigger />
+        <div className="mb-6 flex items-center gap-4 md:hidden">
+          <SidebarTrigger />
         </div>
         {children}
       </SidebarInset>
