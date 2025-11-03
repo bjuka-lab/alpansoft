@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -7,7 +6,7 @@ import { format } from "date-fns";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { CalendarIcon, Plus } from "lucide-react";
+import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 
 import { mockExpenses, type Expense } from "@/lib/data";
 import { PageHeader } from "@/components/shared/page-header";
@@ -20,7 +19,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -47,6 +46,17 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 
 const addMaterialBillSchema = z.object({
   date: z.date({
@@ -68,6 +78,8 @@ export default function MaterialsPage() {
   const [materialExpenses, setMaterialExpenses] = React.useState<Expense[]>(
     mockExpenses.filter((expense) => expense.category === "Materials")
   );
+  const [isAlertOpen, setIsAlertOpen] = React.useState(false);
+  const [expenseToDelete, setExpenseToDelete] = React.useState<Expense | null>(null);
 
   const form = useForm<AddMaterialBillFormValues>({
     resolver: zodResolver(addMaterialBillSchema),
@@ -75,7 +87,7 @@ export default function MaterialsPage() {
 
   function onSubmit(data: AddMaterialBillFormValues) {
     const newMaterialBill: Expense = {
-      id: `exp${materialExpenses.length + 1 + mockExpenses.length}`,
+      id: `exp${materialExpenses.length + 1 + mockExpenses.length + Date.now()}`,
       date: data.date,
       description: data.supplier,
       amount: data.value,
@@ -107,6 +119,22 @@ export default function MaterialsPage() {
     setMaterialExpenses((prev) =>
       prev.map((exp) => (exp.id === id ? { ...exp, status } : exp))
     );
+  };
+
+  const handleDeleteClick = (expense: Expense) => {
+    setExpenseToDelete(expense);
+    setIsAlertOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!expenseToDelete) return;
+    setMaterialExpenses(materialExpenses.filter((expense) => expense.id !== expenseToDelete.id));
+    toast({
+      title: "Material Bill Deleted",
+      description: `The bill from ${expenseToDelete.description} has been removed.`,
+    });
+    setIsAlertOpen(false);
+    setExpenseToDelete(null);
   };
 
   return (
@@ -185,6 +213,14 @@ export default function MaterialsPage() {
                       disabled={expense.status === "Unpaid"}
                     >
                       Unpaid
+                    </Button>
+                     <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDeleteClick(expense)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span className="sr-only">Delete</span>
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -310,6 +346,30 @@ export default function MaterialsPage() {
           </Form>
         </SheetContent>
       </Sheet>
+
+      <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the bill from{" "}
+              <span className="font-medium">
+                {expenseToDelete?.description}
+              </span>
+              .
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              className={cn(buttonVariants({ variant: "destructive" }))}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
