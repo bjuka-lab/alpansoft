@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 
 import { mockExpenses, type Expense } from "@/lib/data";
@@ -16,6 +17,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 
 export default function MaterialsPage() {
+  const router = useRouter();
   const [materialExpenses] = React.useState<Expense[]>(
     mockExpenses.filter((expense) => expense.category === "Materials")
   );
@@ -25,6 +27,10 @@ export default function MaterialsPage() {
       style: "currency",
       currency: "USD",
     }).format(amount);
+  };
+
+  const handleRowClick = (expenseId: string) => {
+    router.push(`/materials/${expenseId}`);
   };
 
   return (
@@ -49,7 +55,11 @@ export default function MaterialsPage() {
             </TableHeader>
             <TableBody>
               {materialExpenses.map((expense) => (
-                <TableRow key={expense.id}>
+                <TableRow
+                  key={expense.id}
+                  onClick={() => handleRowClick(expense.id)}
+                  className="cursor-pointer"
+                >
                   <TableCell>
                     {format(expense.date, "LLL dd, y")}
                   </TableCell>

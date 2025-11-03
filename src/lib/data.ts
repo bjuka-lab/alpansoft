@@ -16,6 +16,18 @@ export type Expense = {
   project?: string;
 };
 
+export type DetailedMaterial = {
+  id: string;
+  name: string;
+  quantity: number;
+  unit: string;
+};
+
+export type MaterialDetail = {
+  expenseId: string;
+  details: DetailedMaterial[];
+};
+
 export type Employee = {
   id: string;
   name: string;
@@ -50,6 +62,25 @@ export const mockExpenses: Expense[] = [
   { id: "exp6", date: new Date("2024-06-01"), description: "Steel supply", amount: 2200, category: "Materials", client: "Client B", project: "Project Y" },
   { id: "exp7", date: new Date("2024-06-05"), description: "June salaries", amount: 7800, category: "Salaries" },
 ];
+
+export const mockMaterialDetails: MaterialDetail[] = [
+  {
+    expenseId: "exp1",
+    details: [
+      { id: "mat-det1", name: "Steel Beams", quantity: 10, unit: "pieces" },
+      { id: "mat-det2", name: "Aluminum Sheets", quantity: 50, unit: "kg" },
+      { id: "mat-det3", name: "Copper Wiring", quantity: 100, unit: "meters" },
+    ],
+  },
+  {
+    expenseId: "exp6",
+    details: [
+      { id: "mat-det4", name: "Grade 5 Steel Plates", quantity: 20, unit: "pieces" },
+      { id: "mat-det5", name: "Steel Rods", quantity: 200, unit: "kg" },
+    ],
+  },
+];
+
 
 export const mockEmployees: Employee[] = [
     { id: 'emp1', name: 'John Doe', position: 'Machinist', email: 'john.d@example.com', phone: '123-456-7890', hireDate: new Date('2022-01-15'), salary: 4000 },
