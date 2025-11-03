@@ -54,6 +54,14 @@ export type EnergyBill = {
   destinatary: string;
 };
 
+export type TaxBill = {
+  id: string;
+  date: Date;
+  directory: string;
+  value: number;
+  notes?: string;
+};
+
 export const mockIncome: Income[] = [
   { id: "inc1", date: new Date("2024-07-15"), description: "Sale of 100 widgets", amount: 5000, category: "Product Sales" },
   { id: "inc2", date: new Date("2024-07-18"), description: "Consulting services", amount: 2500, category: "Service Fees" },
@@ -106,6 +114,12 @@ export const mockEnergyBills: EnergyBill[] = [
   { id: "eng2", supplier: "City Electric", description: "Monthly electricity bill for the workshop.", date: new Date("2024-07-05"), value: 750, destinatary: "Workshop" },
   { id: "eng3", supplier: "National Gas", description: "Monthly gas bill for the main office.", date: new Date("2024-07-08"), value: 120, destinatary: "Main Office" },
 ];
+
+export const mockTaxBills: TaxBill[] = [
+  { id: "tax1", date: new Date("2024-07-20"), directory: "Q2 VAT", value: 1800, notes: "VAT payment for the second quarter." },
+  { id: "tax2", date: new Date("2024-07-31"), directory: "Corporate Income Tax", value: 4500, notes: "Advance payment for corporate tax." },
+];
+
 
 export const mockExpenseChartData = [
     { category: "Materials", total: 3700 },
