@@ -1,8 +1,13 @@
+
 "use client";
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { CalendarIcon, Plus } from "lucide-react";
 
 import { mockExpenses, type Expense } from "@/lib/data";
 import { PageHeader } from "@/components/shared/page-header";
@@ -15,12 +20,75 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetFooter,
+} from "@/components/ui/sheet";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+
+const addMaterialBillSchema = z.object({
+  date: z.date({
+    required_error: "A date is required.",
+  }),
+  supplier: z.string().min(1, "Supplier is required."),
+  value: z.coerce.number().positive("Value must be a positive number."),
+  destinatary: z.string().min(1, "Destinatary is required."),
+  attachment: z.any().optional(),
+});
+
+type AddMaterialBillFormValues = z.infer<typeof addMaterialBillSchema>;
 
 export default function MaterialsPage() {
   const router = useRouter();
-  const [materialExpenses] = React.useState<Expense[]>(
+  const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const { toast } = useToast();
+
+  const [materialExpenses, setMaterialExpenses] = React.useState<Expense[]>(
     mockExpenses.filter((expense) => expense.category === "Materials")
   );
+
+  const form = useForm<AddMaterialBillFormValues>({
+    resolver: zodResolver(addMaterialBillSchema),
+  });
+
+  function onSubmit(data: AddMaterialBillFormValues) {
+    const newMaterialBill: Expense = {
+      id: `exp${materialExpenses.length + 1 + mockExpenses.length}`,
+      date: data.date,
+      description: data.supplier, // Using supplier as description for now
+      amount: data.value,
+      category: "Materials",
+      client: data.destinatary, // Using destinatary as client for now
+    };
+    setMaterialExpenses([newMaterialBill, ...materialExpenses]);
+    toast({
+      title: "Material Bill Added",
+      description: `Bill from ${data.supplier} for ${formatCurrency(data.value)} has been recorded.`,
+    });
+    setIsSheetOpen(false);
+    form.reset();
+  }
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -38,6 +106,12 @@ export default function MaterialsPage() {
       <PageHeader
         title="Materials"
         description="Manage material inventory and purchasing."
+        actions={
+          <Button onClick={() => setIsSheetOpen(true)}>
+            <Plus className="mr-2" />
+            New Material Bill
+          </Button>
+        }
       />
       
       <Card>
@@ -46,11 +120,9 @@ export default function MaterialsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Client</TableHead>
-                <TableHead>Project</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead>Supplier</TableHead>
+                <TableHead>Destinatary</TableHead>
+                <TableHead className="text-right">Value</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -64,9 +136,7 @@ export default function MaterialsPage() {
                     {format(expense.date, "LLL dd, y")}
                   </TableCell>
                   <TableCell className="font-medium">{expense.description}</TableCell>
-                  <TableCell>{expense.category}</TableCell>
                   <TableCell>{expense.client || "-"}</TableCell>
-                  <TableCell>{expense.project || "-"}</TableCell>
                   <TableCell className="text-right">
                     {formatCurrency(expense.amount)}
                   </TableCell>
@@ -76,6 +146,125 @@ export default function MaterialsPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+        <SheetContent className="sm:max-w-lg">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="flex h-full flex-col">
+              <SheetHeader>
+                <SheetTitle>Add New Material Bill</SheetTitle>
+                <SheetDescription>
+                  Enter the details for the new material bill.
+                </SheetDescription>
+              </SheetHeader>
+              <div className="flex-1 space-y-4 py-4 overflow-y-auto pr-4">
+                <FormField
+                  control={form.control}
+                  name="date"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Date</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "pl-3 text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value ? (
+                                format(field.value, "PPP")
+                              ) : (
+                                <span>Pick a date</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) =>
+                              date > new Date() || date < new Date("1900-01-01")
+                            }
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="supplier"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Supplier</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., Global Materials Inc." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="value"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Value</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="0.00" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="destinatary"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Destinatary</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., Main Warehouse" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="attachment"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Attach Document (PDF)</FormLabel>
+                      <FormControl>
+                        <Input type="file" accept=".pdf" {...form.register("attachment")} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <SheetFooter className="pt-4">
+                <Button variant="outline" onClick={() => setIsSheetOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit">Save Bill</Button>
+              </SheetFooter>
+            </form>
+          </Form>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
+
+    
