@@ -118,7 +118,7 @@ export default function IncomePage() {
   });
 
   async function onSubmit(data: AddIncomeFormValues) {
-    if (!incomesRef || !user || !firestore) return;
+    if (!incomesRef || !user) return;
 
     const newIncomeRef = doc(incomesRef);
     const newIncomeId = newIncomeRef.id;
