@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Plus, Trash2 } from "lucide-react";
 import {
-  addDocumentNonBlocking,
+  setDocumentNonBlocking,
   deleteDocumentNonBlocking,
   useCollection,
   useFirebase,
@@ -99,7 +99,13 @@ export default function EmployeesPage() {
 
   function onSubmit(data: AddEmployeeFormValues) {
     if (!employeesRef) return;
-    addDocumentNonBlocking(employeesRef, data);
+    const newDocRef = doc(employeesRef);
+    const newEmployee: Employee = {
+      id: newDocRef.id,
+      ...data,
+    };
+
+    setDocumentNonBlocking(newDocRef, newEmployee, {});
     toast({
       title: "Employee Added",
       description: `${data.firstName} ${data.lastName} has been added.`,

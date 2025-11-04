@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import {
-  addDocumentNonBlocking,
+  setDocumentNonBlocking,
   deleteDocumentNonBlocking,
   updateDocumentNonBlocking,
   useCollection,
@@ -109,7 +109,9 @@ export default function MaterialsPage() {
 
   function onSubmit(data: AddMaterialBillFormValues) {
     if (!expensesRef) return;
-    const newMaterialBill: Omit<Expense, 'id'> = {
+    const newDocRef = doc(expensesRef);
+    const newMaterialBill: Expense = {
+      id: newDocRef.id,
       date: data.date,
       description: data.description,
       amount: data.amount,
@@ -117,7 +119,7 @@ export default function MaterialsPage() {
       client: data.client,
       status: "Unpaid", 
     };
-    addDocumentNonBlocking(expensesRef, newMaterialBill);
+    setDocumentNonBlocking(newDocRef, newMaterialBill, {});
     toast({
       title: "Material Bill Added",
       description: `Bill from ${data.description} for ${formatCurrency(data.amount)} has been recorded.`,

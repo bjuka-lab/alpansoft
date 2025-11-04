@@ -7,7 +7,7 @@ import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import {
-  addDocumentNonBlocking,
+  setDocumentNonBlocking,
   deleteDocumentNonBlocking,
   updateDocumentNonBlocking,
   useCollection,
@@ -110,14 +110,17 @@ export default function TaxPage() {
 
   function onSubmit(data: AddTaxBillFormValues) {
     if (!expensesRef) return;
-    const newBill: Omit<TaxBill, "id" | "status"> = {
+    const newDocRef = doc(expensesRef);
+    const newBill: TaxBill = {
+      id: newDocRef.id,
       date: data.date,
       description: data.description,
       amount: data.amount,
       notes: data.notes,
       category: "Taxes",
+      status: "Unpaid"
     };
-    addDocumentNonBlocking(expensesRef, { ...newBill, status: "Unpaid" });
+    setDocumentNonBlocking(newDocRef, newBill, {});
     toast({
       title: "Tax Bill Added",
       description: `Bill for ${formatCurrency(

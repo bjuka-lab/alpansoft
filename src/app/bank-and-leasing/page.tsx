@@ -7,7 +7,7 @@ import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import {
-  addDocumentNonBlocking,
+  setDocumentNonBlocking,
   deleteDocumentNonBlocking,
   updateDocumentNonBlocking,
   useCollection,
@@ -119,11 +119,14 @@ export default function BankAndLeasingPage() {
 
   function onSubmit(data: AddBillFormValues) {
     if (!expensesRef) return;
-    const newBill: Omit<BankAndLeasingBill, 'id' | 'status'> = {
+    const newDocRef = doc(expensesRef);
+    const newBill = {
+      id: newDocRef.id,
       ...data,
       category: data.category === 'Bank' ? 'Credit Installments' : 'Leasing',
+      status: 'Unpaid',
     };
-    addDocumentNonBlocking(expensesRef, {...newBill, status: 'Unpaid'});
+    setDocumentNonBlocking(newDocRef, newBill, {});
 
     toast({
       title: "Entry Added",

@@ -7,7 +7,7 @@ import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import {
-  addDocumentNonBlocking,
+  setDocumentNonBlocking,
   deleteDocumentNonBlocking,
   updateDocumentNonBlocking,
   useCollection,
@@ -109,11 +109,14 @@ export default function EnergyPage() {
   function onSubmit(data: AddEnergyBillFormValues) {
     if (!expensesRef) return;
 
-    const newBill: Omit<EnergyBill, "id" | "status"> = {
+    const newDocRef = doc(expensesRef);
+    const newBill: EnergyBill = {
+      id: newDocRef.id,
       ...data,
       category: "Energy",
+      status: "Unpaid",
     };
-    addDocumentNonBlocking(expensesRef, { ...newBill, status: "Unpaid" });
+    setDocumentNonBlocking(newDocRef, newBill, {});
 
     toast({
       title: "Energy Bill Added",

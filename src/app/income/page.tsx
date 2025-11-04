@@ -7,7 +7,7 @@ import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import {
-  addDocumentNonBlocking,
+  setDocumentNonBlocking,
   deleteDocumentNonBlocking,
   useCollection,
   useFirebase,
@@ -108,7 +108,15 @@ export default function IncomePage() {
 
   function onSubmit(data: AddIncomeFormValues) {
     if (!incomesRef) return;
-    addDocumentNonBlocking(incomesRef, data);
+    
+    // Generate a new document reference with a unique ID
+    const newDocRef = doc(incomesRef);
+    const newIncome: Income = {
+      ...data,
+      id: newDocRef.id,
+    };
+
+    setDocumentNonBlocking(newDocRef, newIncome, {});
     toast({
       title: "Income Added",
       description: `Successfully recorded ${formatCurrency(data.amount)}.`,
