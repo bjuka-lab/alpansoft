@@ -204,8 +204,9 @@ export default function EmployeesPage() {
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell colSpan={5} className="text-right font-bold">Total Monthly Cost</TableCell>
+                <TableCell colSpan={4} className="text-right font-bold">Total Monthly Cost</TableCell>
                 <TableCell className="text-right font-bold">{formatCurrency(totalMonthlyCost)}</TableCell>
+                <TableCell />
               </TableRow>
             </TableFooter>
           </Table>
@@ -295,7 +296,7 @@ export default function EmployeesPage() {
               </div>
 
               <SheetFooter className="pt-4">
-                <Button variant="outline" onClick={() => setIsSheetOpen(false)}>
+                <Button variant="outline" type="button" onClick={() => setIsSheetOpen(false)}>
                   Cancel
                 </Button>
                 <Button type="submit">Save Employee</Button>

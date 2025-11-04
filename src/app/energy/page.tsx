@@ -79,7 +79,7 @@ type EnergyBill = {
   id: string;
   description: string;
   amount: number;
-  date: Date;
+  date: any;
   client: string;
   status: "Paid" | "Unpaid";
   category: "Energy";
@@ -201,7 +201,7 @@ setIsAlertOpen(true);
                   <TableRow key={bill.id}>
                     <TableCell className="font-medium">{bill.description}</TableCell>
                     <TableCell>{bill.client}</TableCell>
-                    <TableCell>{format(new Date(bill.date), "LLL dd, y")}</TableCell>
+                    <TableCell>{bill.date ? format(new Date(bill.date.seconds * 1000), "LLL dd, y") : 'N/A'}</TableCell>
                     <TableCell className="text-right">
                       {formatCurrency(bill.amount)}
                     </TableCell>
@@ -346,7 +346,7 @@ setIsAlertOpen(true);
               </div>
 
               <SheetFooter className="pt-4">
-                <Button variant="outline" onClick={() => setIsSheetOpen(false)}>
+                <Button variant="outline" type="button" onClick={() => setIsSheetOpen(false)}>
                   Cancel
                 </Button>
                 <Button type="submit">Save Bill</Button>

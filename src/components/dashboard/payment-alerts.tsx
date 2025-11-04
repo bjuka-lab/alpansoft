@@ -93,6 +93,9 @@ export function PaymentAlerts() {
             {index < (paymentAlerts || []).length - 1 && <Separator />}
           </React.Fragment>
         ))}
+        {!(paymentAlerts || []).length && (
+          <p className="text-sm text-muted-foreground text-center">No payment alerts.</p>
+        )}
       </CardContent>
     </Card>
   );

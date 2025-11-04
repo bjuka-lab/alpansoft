@@ -12,6 +12,7 @@ import {
   useCollection,
   useFirebase,
   useMemoFirebase,
+  useStorage,
 } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 
@@ -80,7 +81,14 @@ const addIncomeSchema = z.object({
 });
 
 type AddIncomeFormValues = z.infer<typeof addIncomeSchema>;
-type Income = z.infer<typeof addIncomeSchema> & { id: string };
+type Income = {
+  id: string;
+  date: any;
+  description: string;
+  amount: number;
+  category: "Product Sales" | "Service Fees" | "Other";
+  invoiceUrl?: string;
+};
 
 export default function IncomePage() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
@@ -90,6 +98,7 @@ export default function IncomePage() {
   );
   const { toast } = useToast();
   const { firestore, user } = useFirebase();
+  const { uploadFile, isUploading } = useStorage();
 
   const incomesRef = useMemoFirebase(
     () =>
@@ -106,12 +115,31 @@ export default function IncomePage() {
     },
   });
 
-  function onSubmit(data: AddIncomeFormValues) {
-    if (!incomesRef) return;
+  async function onSubmit(data: AddIncomeFormValues) {
+    if (!incomesRef || !user) return;
+
+    let invoiceUrl = "";
+    if (data.invoice && data.invoice.length > 0) {
+      try {
+        invoiceUrl = await uploadFile(
+          data.invoice[0],
+          `invoices/income/${user.uid}`
+        );
+      } catch (error) {
+        toast({
+          title: "Upload Failed",
+          description: "There was an error uploading your invoice.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     const newDocRef = doc(incomesRef);
     const newIncome: Income = {
       id: newDocRef.id,
       ...data,
+      ...(invoiceUrl && { invoiceUrl }),
     };
 
     setDocumentNonBlocking(newDocRef, newIncome, {});
@@ -188,7 +216,7 @@ export default function IncomePage() {
               ) : (
                 (incomes || []).map((income) => (
                   <TableRow key={income.id}>
-                    <TableCell>{format(new Date(income.date), "LLL dd, y")}</TableCell>
+                    <TableCell>{income.date ? format(new Date(income.date.seconds * 1000), "LLL dd, y") : 'N/A'}</TableCell>
                     <TableCell className="font-medium">
                       {income.description}
                     </TableCell>
@@ -334,7 +362,7 @@ export default function IncomePage() {
                 <FormField
                   control={form.control}
                   name="invoice"
-                  render={({ field }) => (
+                  render={() => (
                     <FormItem>
                       <FormLabel>Attach Invoice (PDF)</FormLabel>
                       <FormControl>
@@ -351,10 +379,10 @@ export default function IncomePage() {
               </div>
 
               <SheetFooter>
-                <Button variant="outline" onClick={() => setIsSheetOpen(false)}>
+                <Button variant="outline" type="button" onClick={() => setIsSheetOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit">Save Income</Button>
+                <Button type="submit" disabled={isUploading}>{isUploading ? 'Saving...' : 'Save Income'}</Button>
               </SheetFooter>
             </form>
           </Form>

@@ -14,6 +14,7 @@ import {
   useCollection,
   useFirebase,
   useMemoFirebase,
+  useStorage,
 } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 
@@ -79,12 +80,13 @@ type AddMaterialBillFormValues = z.infer<typeof addMaterialBillSchema>;
 
 type Expense = {
   id: string;
-  date: Date;
+  date: any;
   description: string;
   amount: number;
   category: string;
   client?: string;
   status?: "Paid" | "Unpaid";
+  attachmentUrl?: string;
 };
 
 export default function MaterialsPage() {
@@ -92,6 +94,7 @@ export default function MaterialsPage() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const { toast } = useToast();
   const { firestore, user } = useFirebase();
+  const { uploadFile, isUploading } = useStorage();
 
   const expensesRef = useMemoFirebase(
     () =>
@@ -107,8 +110,26 @@ export default function MaterialsPage() {
     resolver: zodResolver(addMaterialBillSchema),
   });
 
-  function onSubmit(data: AddMaterialBillFormValues) {
-    if (!expensesRef) return;
+  async function onSubmit(data: AddMaterialBillFormValues) {
+    if (!expensesRef || !user) return;
+
+    let attachmentUrl = "";
+    if (data.attachment && data.attachment.length > 0) {
+      try {
+        attachmentUrl = await uploadFile(
+          data.attachment[0],
+          `attachments/materials/${user.uid}`
+        );
+      } catch (error) {
+        toast({
+          title: "Upload Failed",
+          description: "There was an error uploading your attachment.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     const newDocRef = doc(expensesRef);
     const newMaterialBill: Expense = {
       id: newDocRef.id,
@@ -118,6 +139,7 @@ export default function MaterialsPage() {
       category: "Materials",
       client: data.client,
       status: "Unpaid",
+      ...(attachmentUrl && { attachmentUrl }),
     };
     setDocumentNonBlocking(newDocRef, newMaterialBill, {});
     toast({
@@ -207,7 +229,7 @@ export default function MaterialsPage() {
                       onClick={() => handleRowClick(expense.id)}
                       className="cursor-pointer"
                     >
-                      {format(new Date(expense.date), "LLL dd, y")}
+                      {expense.date ? format(new Date(expense.date.seconds * 1000), "LLL dd, y") : 'N/A'}
                     </TableCell>
                     <TableCell
                       onClick={() => handleRowClick(expense.id)}
@@ -371,7 +393,7 @@ export default function MaterialsPage() {
                 <FormField
                   control={form.control}
                   name="attachment"
-                  render={({ field }) => (
+                  render={() => (
                     <FormItem>
                       <FormLabel>Attach Document (PDF)</FormLabel>
                       <FormControl>
@@ -384,10 +406,10 @@ export default function MaterialsPage() {
               </div>
 
               <SheetFooter className="pt-4">
-                <Button variant="outline" onClick={() => setIsSheetOpen(false)}>
+                <Button variant="outline" type="button" onClick={() => setIsSheetOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit">Save Bill</Button>
+                <Button type="submit" disabled={isUploading}>{isUploading ? 'Saving...' : 'Save Bill'}</Button>
               </SheetFooter>
             </form>
           </Form>

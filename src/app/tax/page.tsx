@@ -13,6 +13,7 @@ import {
   useCollection,
   useFirebase,
   useMemoFirebase,
+  useStorage,
 } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 
@@ -79,12 +80,13 @@ type AddTaxBillFormValues = z.infer<typeof addTaxBillSchema>;
 
 type TaxBill = {
   id: string;
-  date: Date;
+  date: any;
   description: string;
   amount: number;
   notes?: string;
   status: "Paid" | "Unpaid";
   category: "Taxes";
+  attachmentUrl?: string;
 };
 
 export default function TaxPage() {
@@ -93,6 +95,7 @@ export default function TaxPage() {
   const [billToDelete, setBillToDelete] = React.useState<TaxBill | null>(null);
   const { toast } = useToast();
   const { firestore, user } = useFirebase();
+  const { uploadFile, isUploading } = useStorage();
 
   const expensesRef = useMemoFirebase(
     () => (user ? collection(firestore, "users", user.uid, "expenses") : null),
@@ -108,8 +111,26 @@ export default function TaxPage() {
     },
   });
 
-  function onSubmit(data: AddTaxBillFormValues) {
-    if (!expensesRef) return;
+  async function onSubmit(data: AddTaxBillFormValues) {
+    if (!expensesRef || !user) return;
+
+    let attachmentUrl = "";
+    if (data.attachment && data.attachment.length > 0) {
+      try {
+        attachmentUrl = await uploadFile(
+          data.attachment[0],
+          `attachments/tax/${user.uid}`
+        );
+      } catch (error) {
+        toast({
+          title: "Upload Failed",
+          description: "There was an error uploading your attachment.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     const newDocRef = doc(expensesRef);
     const newBill: TaxBill = {
       id: newDocRef.id,
@@ -118,7 +139,8 @@ export default function TaxPage() {
       amount: data.amount,
       notes: data.notes,
       category: "Taxes",
-      status: "Unpaid"
+      status: "Unpaid",
+      ...(attachmentUrl && { attachmentUrl }),
     };
     setDocumentNonBlocking(newDocRef, newBill, {});
     toast({
@@ -146,7 +168,7 @@ export default function TaxPage() {
 
   const handleDeleteClick = (bill: TaxBill) => {
     setBillToDelete(bill);
-setIsAlertOpen(true);
+    setIsAlertOpen(true);
   };
 
   const handleConfirmDelete = () => {
@@ -202,7 +224,7 @@ setIsAlertOpen(true);
               ) : (
                 (filteredBills || []).map((bill) => (
                   <TableRow key={bill.id}>
-                    <TableCell>{format(new Date(bill.date), "LLL dd, y")}</TableCell>
+                    <TableCell>{bill.date ? format(new Date(bill.date.seconds * 1000), "LLL dd, y") : 'N/A'}</TableCell>
                     <TableCell className="font-medium">{bill.description}</TableCell>
                     <TableCell>{bill.notes}</TableCell>
                     <TableCell className="text-right">
@@ -370,10 +392,10 @@ setIsAlertOpen(true);
               </div>
 
               <SheetFooter className="pt-4">
-                <Button variant="outline" onClick={() => setIsSheetOpen(false)}>
+                <Button variant="outline" type="button" onClick={() => setIsSheetOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit">Save Bill</Button>
+                <Button type="submit" disabled={isUploading}>{isUploading ? "Saving..." : "Save Bill"}</Button>
               </SheetFooter>
             </form>
           </Form>
