@@ -6,6 +6,15 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
+import {
+  addDocumentNonBlocking,
+  deleteDocumentNonBlocking,
+  updateDocumentNonBlocking,
+  useCollection,
+  useFirebase,
+  useMemoFirebase,
+} from "@/firebase";
+import { collection, doc }from "firebase/firestore";
 
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -62,8 +71,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useCollection, useFirebase, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase";
-import { collection, doc } from "firebase/firestore";
 
 const addBillSchema = z.object({
   date: z.date({
@@ -82,7 +89,7 @@ type BankAndLeasingBill = {
   id: string;
   date: Date;
   description: string;
-  category: "Bank" | "Leasing";
+  category: "Credit Installments" | "Leasing";
   amount: number;
   notes?: string;
   status: "Paid" | "Unpaid";
@@ -99,7 +106,7 @@ export default function BankAndLeasingPage() {
     () => (user ? collection(firestore, "users", user.uid, "expenses") : null),
     [firestore, user]
   );
-  const { data: bills = [], isLoading } = useCollection<BankAndLeasingBill>(expensesRef);
+  const { data: bills, isLoading } = useCollection<BankAndLeasingBill>(expensesRef);
 
   const form = useForm<AddBillFormValues>({
     resolver: zodResolver(addBillSchema),
@@ -159,7 +166,7 @@ export default function BankAndLeasingPage() {
   };
 
   const filteredBills = React.useMemo(
-    () => bills.filter((bill) => bill.category === "Credit Installments" || bill.category === 'Leasing'),
+    () => (bills || []).filter((bill) => bill.category === "Credit Installments" || bill.category === 'Leasing'),
     [bills]
   );
 
@@ -198,7 +205,7 @@ export default function BankAndLeasingPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredBills.map((bill) => (
+                (filteredBills || []).map((bill) => (
                   <TableRow key={bill.id}>
                     <TableCell>{format(new Date(bill.date), "LLL dd, y")}</TableCell>
                     <TableCell className="font-medium">

@@ -86,7 +86,7 @@ export default function EmployeesPage() {
     () => (user ? collection(firestore, "users", user.uid, "employees") : null),
     [firestore, user]
   );
-  const { data: employees = [], isLoading } = useCollection<Employee>(employeesRef);
+  const { data: employees, isLoading } = useCollection<Employee>(employeesRef);
 
   const form = useForm<AddEmployeeFormValues>({
     resolver: zodResolver(addEmployeeSchema),
@@ -132,7 +132,7 @@ export default function EmployeesPage() {
     setEmployeeToDelete(null);
   };
 
-  const totalMonthlyCost = employees.reduce(
+  const totalMonthlyCost = (employees || []).reduce(
     (total, employee) => total + employee.netSalary + employee.tax,
     0
   );
@@ -171,7 +171,7 @@ export default function EmployeesPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                employees.map((employee) => (
+                (employees || []).map((employee) => (
                   <TableRow key={employee.id}>
                     <TableCell className="font-medium">{employee.firstName}</TableCell>
                     <TableCell>{employee.lastName}</TableCell>

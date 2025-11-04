@@ -9,6 +9,7 @@ import { format } from "date-fns";
 import {
   addDocumentNonBlocking,
   deleteDocumentNonBlocking,
+  updateDocumentNonBlocking,
   useCollection,
   useFirebase,
   useMemoFirebase,
@@ -63,7 +64,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 const addTaxBillSchema = z.object({
   date: z.date({
@@ -98,7 +98,7 @@ export default function TaxPage() {
     () => (user ? collection(firestore, "users", user.uid, "expenses") : null),
     [firestore, user]
   );
-  const { data: taxBills = [], isLoading } = useCollection<TaxBill>(expensesRef);
+  const { data: taxBills, isLoading } = useCollection<TaxBill>(expensesRef);
 
   const form = useForm<AddTaxBillFormValues>({
     resolver: zodResolver(addTaxBillSchema),
@@ -159,7 +159,7 @@ setIsAlertOpen(true);
   };
 
   const filteredBills = React.useMemo(
-    () => taxBills.filter((bill) => bill.category === "Taxes"),
+    () => (taxBills || []).filter((bill) => bill.category === "Taxes"),
     [taxBills]
   );
 
@@ -197,7 +197,7 @@ setIsAlertOpen(true);
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredBills.map((bill) => (
+                (filteredBills || []).map((bill) => (
                   <TableRow key={bill.id}>
                     <TableCell>{format(new Date(bill.date), "LLL dd, y")}</TableCell>
                     <TableCell className="font-medium">{bill.description}</TableCell>

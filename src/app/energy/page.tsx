@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -7,6 +6,15 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
+import {
+  addDocumentNonBlocking,
+  deleteDocumentNonBlocking,
+  updateDocumentNonBlocking,
+  useCollection,
+  useFirebase,
+  useMemoFirebase,
+} from "@/firebase";
+import { collection, doc }from "firebase/firestore";
 
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -55,8 +63,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useCollection, useFirebase, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase";
-import { collection, doc } from "firebase/firestore";
 
 const addEnergyBillSchema = z.object({
   description: z.string().min(1, "Supplier is required."),
@@ -90,7 +96,7 @@ export default function EnergyPage() {
     () => (user ? collection(firestore, "users", user.uid, "expenses") : null),
     [firestore, user]
   );
-  const { data: energyBills = [], isLoading } = useCollection<EnergyBill>(expensesRef);
+  const { data: energyBills, isLoading } = useCollection<EnergyBill>(expensesRef);
 
   const form = useForm<AddEnergyBillFormValues>({
     resolver: zodResolver(addEnergyBillSchema),
@@ -150,7 +156,7 @@ export default function EnergyPage() {
   };
 
   const filteredBills = React.useMemo(
-    () => energyBills.filter((bill) => bill.category === "Energy"),
+    () => (energyBills || []).filter((bill) => bill.category === "Energy"),
     [energyBills]
   );
 
@@ -188,7 +194,7 @@ export default function EnergyPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredBills.map((bill) => (
+                (filteredBills || []).map((bill) => (
                   <TableRow key={bill.id}>
                     <TableCell className="font-medium">{bill.description}</TableCell>
                     <TableCell>{bill.client}</TableCell>

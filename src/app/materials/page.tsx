@@ -10,6 +10,7 @@ import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import {
   addDocumentNonBlocking,
   deleteDocumentNonBlocking,
+  updateDocumentNonBlocking,
   useCollection,
   useFirebase,
   useMemoFirebase,
@@ -63,7 +64,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 const addMaterialBillSchema = z.object({
   date: z.date({
@@ -98,7 +98,7 @@ export default function MaterialsPage() {
       user ? collection(firestore, "users", user.uid, "expenses") : null,
     [firestore, user]
   );
-  const { data: materialExpenses = [], isLoading } = useCollection<Expense>(expensesRef);
+  const { data: materialExpenses, isLoading } = useCollection<Expense>(expensesRef);
 
   const [isAlertOpen, setIsAlertOpen] = React.useState(false);
   const [expenseToDelete, setExpenseToDelete] = React.useState<Expense | null>(null);
@@ -161,7 +161,7 @@ export default function MaterialsPage() {
   };
 
   const filteredExpenses = React.useMemo(
-    () => materialExpenses.filter((expense) => expense.category === "Materials"),
+    () => (materialExpenses || []).filter((expense) => expense.category === "Materials"),
     [materialExpenses]
   );
 
@@ -199,7 +199,7 @@ export default function MaterialsPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredExpenses.map((expense) => (
+                (filteredExpenses || []).map((expense) => (
                   <TableRow key={expense.id}>
                     <TableCell
                       onClick={() => handleRowClick(expense.id)}

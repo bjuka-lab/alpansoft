@@ -37,13 +37,13 @@ export function SummaryCards() {
     () => (user ? collection(firestore, "users", user.uid, "incomes") : null),
     [firestore, user]
   );
-  const { data: incomes = [] } = useCollection<Income>(incomesRef);
+  const { data: incomes } = useCollection<Income>(incomesRef);
 
   const expensesRef = useMemoFirebase(
     () => (user ? collection(firestore, "users", user.uid, "expenses") : null),
     [firestore, user]
   );
-  const { data: expenses = [] } = useCollection<Expense>(expensesRef);
+  const { data: expenses } = useCollection<Expense>(expensesRef);
 
   const {
     totalIncome,
