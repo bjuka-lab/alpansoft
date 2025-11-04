@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -114,12 +115,14 @@ export default function TaxPage() {
   async function onSubmit(data: AddTaxBillFormValues) {
     if (!expensesRef || !user) return;
 
+    const newDocRef = doc(expensesRef);
     let attachmentUrl = "";
+
     if (data.attachment && data.attachment.length > 0) {
       try {
         attachmentUrl = await uploadFile(
           data.attachment[0],
-          `attachments/tax/${user.uid}`
+          `attachments/tax/${user.uid}/${newDocRef.id}`
         );
       } catch (error) {
         toast({
@@ -131,7 +134,6 @@ export default function TaxPage() {
       }
     }
 
-    const newDocRef = doc(expensesRef);
     const newBill: TaxBill = {
       id: newDocRef.id,
       date: data.date,

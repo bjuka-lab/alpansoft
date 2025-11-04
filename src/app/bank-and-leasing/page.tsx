@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -123,12 +124,14 @@ export default function BankAndLeasingPage() {
   async function onSubmit(data: AddBillFormValues) {
     if (!expensesRef || !user) return;
 
+    const newDocRef = doc(expensesRef);
     let attachmentUrl = "";
+
     if (data.attachment && data.attachment.length > 0) {
       try {
         attachmentUrl = await uploadFile(
           data.attachment[0],
-          `attachments/bank-and-leasing/${user.uid}`
+          `attachments/bank-and-leasing/${user.uid}/${newDocRef.id}`
         );
       } catch (error) {
         toast({
@@ -140,7 +143,6 @@ export default function BankAndLeasingPage() {
       }
     }
 
-    const newDocRef = doc(expensesRef);
     const newBill: BankAndLeasingBill = {
       id: newDocRef.id,
       date: data.date,

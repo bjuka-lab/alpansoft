@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -113,12 +114,14 @@ export default function MaterialsPage() {
   async function onSubmit(data: AddMaterialBillFormValues) {
     if (!expensesRef || !user) return;
 
+    const newDocRef = doc(expensesRef);
     let attachmentUrl = "";
+
     if (data.attachment && data.attachment.length > 0) {
       try {
         attachmentUrl = await uploadFile(
           data.attachment[0],
-          `attachments/materials/${user.uid}`
+          `attachments/materials/${user.uid}/${newDocRef.id}`
         );
       } catch (error) {
         toast({
@@ -130,7 +133,6 @@ export default function MaterialsPage() {
       }
     }
 
-    const newDocRef = doc(expensesRef);
     const newMaterialBill: Expense = {
       id: newDocRef.id,
       date: data.date,
