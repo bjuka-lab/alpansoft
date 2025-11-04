@@ -108,11 +108,10 @@ export default function IncomePage() {
 
   function onSubmit(data: AddIncomeFormValues) {
     if (!incomesRef) return;
-    
     const newDocRef = doc(incomesRef);
     const newIncome: Income = {
-      ...data,
       id: newDocRef.id,
+      ...data,
     };
 
     setDocumentNonBlocking(newDocRef, newIncome, {});

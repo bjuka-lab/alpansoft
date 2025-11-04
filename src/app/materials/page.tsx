@@ -117,7 +117,7 @@ export default function MaterialsPage() {
       amount: data.amount,
       category: "Materials",
       client: data.client,
-      status: "Unpaid", 
+      status: "Unpaid",
     };
     setDocumentNonBlocking(newDocRef, newMaterialBill, {});
     toast({
