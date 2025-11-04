@@ -25,10 +25,11 @@ import {
   SidebarTrigger,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
+import { SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 
 const navItems = [
-  { href: "/", label: "Graphics", icon: LayoutDashboard },
+  { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/income", label: "Income", icon: TrendingUp },
   { href: "/materials", label: "Materials", icon: Hammer },
   { href: "/energy", label: "Energy", icon: Zap },
@@ -43,7 +44,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <Sidebar>
-        <SidebarHeader className="p-4"></SidebarHeader>
+        <SidebarHeader className="p-4">
+            <SheetTitle className="sr-only">Menu</SheetTitle>
+        </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
             {navItems.map((item, index) => (

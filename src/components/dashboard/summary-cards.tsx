@@ -16,8 +16,8 @@ import {
   DollarSign,
   TrendingUp,
   TrendingDown,
-  CheckCircle,
-  XCircle,
+  Check,
+  X,
 } from "lucide-react";
 
 export function SummaryCards() {
@@ -112,7 +112,7 @@ export function SummaryCards() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
-          <CheckCircle className="h-4 w-4 text-muted-foreground" />
+          <Check className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{formatCurrency(totalPaid)}</div>
@@ -122,7 +122,7 @@ export function SummaryCards() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Total Unpaid</CardTitle>
-          <XCircle className="h-4 w-4 text-destructive" />
+          <X className="h-4 w-4 text-destructive" />
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-destructive">
