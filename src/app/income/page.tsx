@@ -96,7 +96,7 @@ export default function IncomePage() {
       user ? collection(firestore, "users", user.uid, "incomes") : null,
     [firestore, user]
   );
-  const { data: incomes = [], isLoading } = useCollection(incomesRef);
+  const { data: incomes = [], isLoading } = useCollection<Income>(incomesRef);
 
   const form = useForm<AddIncomeFormValues>({
     resolver: zodResolver(addIncomeSchema),
@@ -182,7 +182,7 @@ export default function IncomePage() {
               ) : (
                 incomes.map((income) => (
                   <TableRow key={income.id}>
-                    <TableCell>{format(income.date, "LLL dd, y")}</TableCell>
+                    <TableCell>{format(new Date(income.date), "LLL dd, y")}</TableCell>
                     <TableCell className="font-medium">
                       {income.description}
                     </TableCell>

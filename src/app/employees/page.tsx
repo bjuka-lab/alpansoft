@@ -5,8 +5,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Plus, Trash2 } from "lucide-react";
+import {
+  addDocumentNonBlocking,
+  deleteDocumentNonBlocking,
+  useCollection,
+  useFirebase,
+  useMemoFirebase,
+} from "@/firebase";
+import { collection, doc } from "firebase/firestore";
 
-import { mockEmployees, type Employee } from "@/lib/data";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import {
@@ -50,8 +57,8 @@ import {
 import { cn } from "@/lib/utils";
 
 const addEmployeeSchema = z.object({
-  name: z.string().min(1, "Name is required."),
-  surname: z.string().min(1, "Surname is required."),
+  firstName: z.string().min(1, "Name is required."),
+  lastName: z.string().min(1, "Surname is required."),
   position: z.string().min(1, "Position is required."),
   netSalary: z.coerce.number().positive("Net salary must be positive."),
   tax: z.coerce.number().positive("Tax must be a positive number."),
@@ -59,31 +66,43 @@ const addEmployeeSchema = z.object({
 
 type AddEmployeeFormValues = z.infer<typeof addEmployeeSchema>;
 
+type Employee = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  position: string;
+  netSalary: number;
+  tax: number;
+};
+
 export default function EmployeesPage() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const [isAlertOpen, setIsAlertOpen] = React.useState(false);
   const [employeeToDelete, setEmployeeToDelete] = React.useState<Employee | null>(null);
   const { toast } = useToast();
-  const [employees, setEmployees] = React.useState<Employee[]>(mockEmployees);
+  const { firestore, user } = useFirebase();
+
+  const employeesRef = useMemoFirebase(
+    () => (user ? collection(firestore, "users", user.uid, "employees") : null),
+    [firestore, user]
+  );
+  const { data: employees = [], isLoading } = useCollection<Employee>(employeesRef);
 
   const form = useForm<AddEmployeeFormValues>({
     resolver: zodResolver(addEmployeeSchema),
     defaultValues: {
-      name: "",
-      surname: "",
+      firstName: "",
+      lastName: "",
       position: "",
     },
   });
 
   function onSubmit(data: AddEmployeeFormValues) {
-    const newEmployee: Employee = {
-      id: `emp${employees.length + 1 + Date.now()}`,
-      ...data,
-    };
-    setEmployees([newEmployee, ...employees]);
+    if (!employeesRef) return;
+    addDocumentNonBlocking(employeesRef, data);
     toast({
       title: "Employee Added",
-      description: `${data.name} ${data.surname} has been added.`,
+      description: `${data.firstName} ${data.lastName} has been added.`,
     });
     setIsSheetOpen(false);
     form.reset();
@@ -102,11 +121,12 @@ export default function EmployeesPage() {
   };
 
   const handleConfirmDelete = () => {
-    if (!employeeToDelete) return;
-    setEmployees(employees.filter((employee) => employee.id !== employeeToDelete.id));
+    if (!employeeToDelete || !user) return;
+    const docRef = doc(firestore, "users", user.uid, "employees", employeeToDelete.id);
+    deleteDocumentNonBlocking(docRef);
     toast({
       title: "Employee Deleted",
-      description: `${employeeToDelete.name} ${employeeToDelete.surname} has been removed.`,
+      description: `${employeeToDelete.firstName} ${employeeToDelete.lastName} has been removed.`,
     });
     setIsAlertOpen(false);
     setEmployeeToDelete(null);
@@ -144,29 +164,37 @@ export default function EmployeesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {employees.map((employee) => (
-                <TableRow key={employee.id}>
-                  <TableCell className="font-medium">{employee.name}</TableCell>
-                  <TableCell>{employee.surname}</TableCell>
-                  <TableCell>{employee.position}</TableCell>
-                  <TableCell className="text-right">
-                    {formatCurrency(employee.netSalary)}
-                  </TableCell>
-                   <TableCell className="text-right">
-                    {formatCurrency(employee.tax)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDeleteClick(employee)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span className="sr-only">Delete</span>
-                    </Button>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center">
+                    Loading...
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                employees.map((employee) => (
+                  <TableRow key={employee.id}>
+                    <TableCell className="font-medium">{employee.firstName}</TableCell>
+                    <TableCell>{employee.lastName}</TableCell>
+                    <TableCell>{employee.position}</TableCell>
+                    <TableCell className="text-right">
+                      {formatCurrency(employee.netSalary)}
+                    </TableCell>
+                     <TableCell className="text-right">
+                      {formatCurrency(employee.tax)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDeleteClick(employee)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        <span className="sr-only">Delete</span>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
             <TableFooter>
               <TableRow>
@@ -191,7 +219,7 @@ export default function EmployeesPage() {
               <div className="flex-1 space-y-4 py-4 overflow-y-auto pr-4">
                 <FormField
                   control={form.control}
-                  name="name"
+                  name="firstName"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Name</FormLabel>
@@ -205,7 +233,7 @@ export default function EmployeesPage() {
                 
                 <FormField
                   control={form.control}
-                  name="surname"
+                  name="lastName"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Surname</FormLabel>
@@ -278,7 +306,7 @@ export default function EmployeesPage() {
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the employee{" "}
               <span className="font-medium">
-                {employeeToDelete?.name} {employeeToDelete?.surname}
+                {employeeToDelete?.firstName} {employeeToDelete?.lastName}
               </span>
               .
             </AlertDialogDescription>

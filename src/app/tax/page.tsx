@@ -6,8 +6,15 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
+import {
+  addDocumentNonBlocking,
+  deleteDocumentNonBlocking,
+  useCollection,
+  useFirebase,
+  useMemoFirebase,
+} from "@/firebase";
+import { collection, doc } from "firebase/firestore";
 
-import { mockTaxBills, type TaxBill } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
@@ -56,45 +63,65 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 const addTaxBillSchema = z.object({
   date: z.date({
     required_error: "A date is required.",
   }),
-  directory: z.string().min(1, "Directory is required."),
-  value: z.coerce.number().positive("Value must be a positive number."),
+  description: z.string().min(1, "Directory is required."),
+  amount: z.coerce.number().positive("Value must be a positive number."),
   notes: z.string().optional(),
   attachment: z.any().optional(),
 });
 
 type AddTaxBillFormValues = z.infer<typeof addTaxBillSchema>;
 
+type TaxBill = {
+  id: string;
+  date: Date;
+  description: string;
+  amount: number;
+  notes?: string;
+  status: "Paid" | "Unpaid";
+  category: "Taxes";
+};
+
 export default function TaxPage() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const [isAlertOpen, setIsAlertOpen] = React.useState(false);
   const [billToDelete, setBillToDelete] = React.useState<TaxBill | null>(null);
   const { toast } = useToast();
-  const [taxBills, setTaxBills] = React.useState<TaxBill[]>(mockTaxBills);
+  const { firestore, user } = useFirebase();
+
+  const expensesRef = useMemoFirebase(
+    () => (user ? collection(firestore, "users", user.uid, "expenses") : null),
+    [firestore, user]
+  );
+  const { data: taxBills = [], isLoading } = useCollection<TaxBill>(expensesRef);
 
   const form = useForm<AddTaxBillFormValues>({
     resolver: zodResolver(addTaxBillSchema),
     defaultValues: {
-      directory: "",
+      description: "",
       notes: "",
     },
   });
 
   function onSubmit(data: AddTaxBillFormValues) {
-    const newBill: TaxBill = {
-      id: `tax${taxBills.length + 1 + Date.now()}`,
-      status: "Unpaid",
-      ...data,
+    if (!expensesRef) return;
+    const newBill: Omit<TaxBill, "id" | "status"> = {
+      date: data.date,
+      description: data.description,
+      amount: data.amount,
+      notes: data.notes,
+      category: "Taxes",
     };
-    setTaxBills([newBill, ...taxBills]);
+    addDocumentNonBlocking(expensesRef, { ...newBill, status: "Unpaid" });
     toast({
       title: "Tax Bill Added",
       description: `Bill for ${formatCurrency(
-        data.value
+        data.amount
       )} has been recorded.`,
     });
     setIsSheetOpen(false);
@@ -109,26 +136,32 @@ export default function TaxPage() {
   };
 
   const handleStatusChange = (id: string, status: "Paid" | "Unpaid") => {
-    setTaxBills((prev) =>
-      prev.map((bill) => (bill.id === id ? { ...bill, status } : bill))
-    );
+    if (!user) return;
+    const docRef = doc(firestore, "users", user.uid, "expenses", id);
+    updateDocumentNonBlocking(docRef, { status });
   };
 
   const handleDeleteClick = (bill: TaxBill) => {
     setBillToDelete(bill);
-    setIsAlertOpen(true);
+setIsAlertOpen(true);
   };
 
   const handleConfirmDelete = () => {
-    if (!billToDelete) return;
-    setTaxBills(taxBills.filter((bill) => bill.id !== billToDelete.id));
+    if (!billToDelete || !user) return;
+    const docRef = doc(firestore, "users", user.uid, "expenses", billToDelete.id);
+    deleteDocumentNonBlocking(docRef);
     toast({
       title: "Tax Bill Deleted",
-      description: `The bill for ${billToDelete.directory} has been removed.`,
+      description: `The bill for ${billToDelete.description} has been removed.`,
     });
     setIsAlertOpen(false);
     setBillToDelete(null);
   };
+
+  const filteredBills = React.useMemo(
+    () => taxBills.filter((bill) => bill.category === "Taxes"),
+    [taxBills]
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -157,49 +190,57 @@ export default function TaxPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {taxBills.map((bill) => (
-                <TableRow key={bill.id}>
-                  <TableCell>{format(bill.date, "LLL dd, y")}</TableCell>
-                  <TableCell className="font-medium">{bill.directory}</TableCell>
-                  <TableCell>{bill.notes}</TableCell>
-                  <TableCell className="text-right">
-                    {formatCurrency(bill.value)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={bill.status === "Paid" ? "secondary" : "destructive"}
-                    >
-                      {bill.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleStatusChange(bill.id, "Paid")}
-                      disabled={bill.status === "Paid"}
-                    >
-                      Paid
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleStatusChange(bill.id, "Unpaid")}
-                      disabled={bill.status === "Unpaid"}
-                    >
-                      Unpaid
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDeleteClick(bill)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span className="sr-only">Delete</span>
-                    </Button>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center">
+                    Loading...
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filteredBills.map((bill) => (
+                  <TableRow key={bill.id}>
+                    <TableCell>{format(new Date(bill.date), "LLL dd, y")}</TableCell>
+                    <TableCell className="font-medium">{bill.description}</TableCell>
+                    <TableCell>{bill.notes}</TableCell>
+                    <TableCell className="text-right">
+                      {formatCurrency(bill.amount)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={bill.status === "Paid" ? "secondary" : "destructive"}
+                      >
+                        {bill.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right space-x-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleStatusChange(bill.id, "Paid")}
+                        disabled={bill.status === "Paid"}
+                      >
+                        Paid
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleStatusChange(bill.id, "Unpaid")}
+                        disabled={bill.status === "Unpaid"}
+                      >
+                        Unpaid
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDeleteClick(bill)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        <span className="sr-only">Delete</span>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
@@ -263,7 +304,7 @@ export default function TaxPage() {
 
                 <FormField
                   control={form.control}
-                  name="directory"
+                  name="description"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Directory</FormLabel>
@@ -277,7 +318,7 @@ export default function TaxPage() {
 
                 <FormField
                   control={form.control}
-                  name="value"
+                  name="amount"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Value</FormLabel>
@@ -343,7 +384,7 @@ export default function TaxPage() {
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the bill for{" "}
               <span className="font-medium">
-                {billToDelete?.directory}
+                {billToDelete?.description}
               </span>
               .
             </AlertDialogDescription>

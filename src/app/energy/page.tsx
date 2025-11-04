@@ -8,7 +8,6 @@ import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 
-import { mockEnergyBills, type EnergyBill } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
@@ -56,48 +55,65 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useCollection, useFirebase, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase";
+import { collection, doc } from "firebase/firestore";
 
 const addEnergyBillSchema = z.object({
-  supplier: z.string().min(1, "Supplier is required."),
-  description: z.string().min(1, "Description is required."),
+  description: z.string().min(1, "Supplier is required."),
+  amount: z.coerce.number().positive("Value must be a positive number."),
   date: z.date({
     required_error: "A date is required.",
   }),
-  value: z.coerce.number().positive("Value must be a positive number."),
-  destinatary: z.string().min(1, "Destinatary is required."),
+  client: z.string().min(1, "Destinatary is required."),
 });
 
 type AddEnergyBillFormValues = z.infer<typeof addEnergyBillSchema>;
+
+type EnergyBill = {
+  id: string;
+  description: string;
+  amount: number;
+  date: Date;
+  client: string;
+  status: "Paid" | "Unpaid";
+  category: "Energy";
+};
 
 export default function EnergyPage() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const [isAlertOpen, setIsAlertOpen] = React.useState(false);
   const [billToDelete, setBillToDelete] = React.useState<EnergyBill | null>(null);
   const { toast } = useToast();
-  const [energyBills, setEnergyBills] =
-    React.useState<EnergyBill[]>(mockEnergyBills);
+  const { firestore, user } = useFirebase();
+
+  const expensesRef = useMemoFirebase(
+    () => (user ? collection(firestore, "users", user.uid, "expenses") : null),
+    [firestore, user]
+  );
+  const { data: energyBills = [], isLoading } = useCollection<EnergyBill>(expensesRef);
 
   const form = useForm<AddEnergyBillFormValues>({
     resolver: zodResolver(addEnergyBillSchema),
     defaultValues: {
-      supplier: "",
       description: "",
-      destinatary: "",
+      client: "",
     },
   });
 
   function onSubmit(data: AddEnergyBillFormValues) {
-    const newBill: EnergyBill = {
-      id: `eng${energyBills.length + 1 + Date.now()}`,
-      status: "Unpaid",
+    if (!expensesRef) return;
+
+    const newBill: Omit<EnergyBill, "id" | "status"> = {
       ...data,
+      category: "Energy",
     };
-    setEnergyBills([newBill, ...energyBills]);
+    addDocumentNonBlocking(expensesRef, { ...newBill, status: "Unpaid" });
+
     toast({
       title: "Energy Bill Added",
       description: `Bill from ${
-        data.supplier
-      } for ${formatCurrency(data.value)} has been recorded.`,
+        data.description
+      } for ${formatCurrency(data.amount)} has been recorded.`,
     });
     setIsSheetOpen(false);
     form.reset();
@@ -111,9 +127,9 @@ export default function EnergyPage() {
   };
 
   const handleStatusChange = (id: string, status: "Paid" | "Unpaid") => {
-    setEnergyBills((prev) =>
-      prev.map((bill) => (bill.id === id ? { ...bill, status } : bill))
-    );
+    if (!user) return;
+    const docRef = doc(firestore, "users", user.uid, "expenses", id);
+    updateDocumentNonBlocking(docRef, { status });
   };
 
   const handleDeleteClick = (bill: EnergyBill) => {
@@ -122,16 +138,21 @@ export default function EnergyPage() {
   };
 
   const handleConfirmDelete = () => {
-    if (!billToDelete) return;
-    setEnergyBills(energyBills.filter((bill) => bill.id !== billToDelete.id));
+    if (!billToDelete || !user) return;
+    const docRef = doc(firestore, "users", user.uid, "expenses", billToDelete.id);
+    deleteDocumentNonBlocking(docRef);
     toast({
       title: "Energy Bill Deleted",
-      description: `The bill from ${billToDelete.supplier} has been removed.`,
+      description: `The bill from ${billToDelete.description} has been removed.`,
     });
     setIsAlertOpen(false);
     setBillToDelete(null);
   };
 
+  const filteredBills = React.useMemo(
+    () => energyBills.filter((bill) => bill.category === "Energy"),
+    [energyBills]
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -152,59 +173,65 @@ export default function EnergyPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Supplier</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead>Date</TableHead>
                 <TableHead>Destinatary</TableHead>
+                <TableHead>Date</TableHead>
                 <TableHead className="text-right">Value</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {energyBills.map((bill) => (
-                <TableRow key={bill.id}>
-                  <TableCell className="font-medium">{bill.supplier}</TableCell>
-                  <TableCell>{bill.description}</TableCell>
-                  <TableCell>{format(bill.date, "LLL dd, y")}</TableCell>
-                  <TableCell>{bill.destinatary}</TableCell>
-                  <TableCell className="text-right">
-                    {formatCurrency(bill.value)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={bill.status === "Paid" ? "secondary" : "destructive"}
-                    >
-                      {bill.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleStatusChange(bill.id, "Paid")}
-                      disabled={bill.status === "Paid"}
-                    >
-                      Paid
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleStatusChange(bill.id, "Unpaid")}
-                      disabled={bill.status === "Unpaid"}
-                    >
-                      Unpaid
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDeleteClick(bill)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span className="sr-only">Delete</span>
-                    </Button>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center">
+                    Loading...
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filteredBills.map((bill) => (
+                  <TableRow key={bill.id}>
+                    <TableCell className="font-medium">{bill.description}</TableCell>
+                    <TableCell>{bill.client}</TableCell>
+                    <TableCell>{format(new Date(bill.date), "LLL dd, y")}</TableCell>
+                    <TableCell className="text-right">
+                      {formatCurrency(bill.amount)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={bill.status === "Paid" ? "secondary" : "destructive"}
+                      >
+                        {bill.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right space-x-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleStatusChange(bill.id, "Paid")}
+                        disabled={bill.status === "Paid"}
+                      >
+                        Paid
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleStatusChange(bill.id, "Unpaid")}
+                        disabled={bill.status === "Unpaid"}
+                      >
+                        Unpaid
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDeleteClick(bill)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        <span className="sr-only">Delete</span>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
@@ -226,26 +253,12 @@ export default function EnergyPage() {
               <div className="flex-1 space-y-4 py-4 overflow-y-auto pr-4">
                 <FormField
                   control={form.control}
-                  name="supplier"
+                  name="description"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Supplier</FormLabel>
                       <FormControl>
                         <Input placeholder="e.g., City Electric" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., Monthly electricity bill" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -296,7 +309,7 @@ export default function EnergyPage() {
 
                 <FormField
                   control={form.control}
-                  name="value"
+                  name="amount"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Value</FormLabel>
@@ -310,7 +323,7 @@ export default function EnergyPage() {
 
                 <FormField
                   control={form.control}
-                  name="destinatary"
+                  name="client"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Destinatary</FormLabel>
@@ -341,7 +354,7 @@ export default function EnergyPage() {
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the bill from{" "}
               <span className="font-medium">
-                {billToDelete?.supplier}
+                {billToDelete?.description}
               </span>
               .
             </AlertDialogDescription>

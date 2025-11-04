@@ -7,8 +7,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
+import {
+  addDocumentNonBlocking,
+  deleteDocumentNonBlocking,
+  useCollection,
+  useFirebase,
+  useMemoFirebase,
+} from "@/firebase";
+import { collection, doc } from "firebase/firestore";
 
-import { mockExpenses, type Expense } from "@/lib/data";
 import { PageHeader } from "@/components/shared/page-header";
 import {
   Table,
@@ -56,28 +63,43 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-
+import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 const addMaterialBillSchema = z.object({
   date: z.date({
     required_error: "A date is required.",
   }),
-  supplier: z.string().min(1, "Supplier is required."),
-  value: z.coerce.number().positive("Value must be a positive number."),
-  destinatary: z.string().min(1, "Destinatary is required."),
+  description: z.string().min(1, "Supplier is required."),
+  amount: z.coerce.number().positive("Value must be a positive number."),
+  client: z.string().min(1, "Destinatary is required."),
   attachment: z.any().optional(),
 });
 
 type AddMaterialBillFormValues = z.infer<typeof addMaterialBillSchema>;
 
+type Expense = {
+  id: string;
+  date: Date;
+  description: string;
+  amount: number;
+  category: string;
+  client?: string;
+  status?: "Paid" | "Unpaid";
+};
+
 export default function MaterialsPage() {
   const router = useRouter();
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const { toast } = useToast();
+  const { firestore, user } = useFirebase();
 
-  const [materialExpenses, setMaterialExpenses] = React.useState<Expense[]>(
-    mockExpenses.filter((expense) => expense.category === "Materials")
+  const expensesRef = useMemoFirebase(
+    () =>
+      user ? collection(firestore, "users", user.uid, "expenses") : null,
+    [firestore, user]
   );
+  const { data: materialExpenses = [], isLoading } = useCollection<Expense>(expensesRef);
+
   const [isAlertOpen, setIsAlertOpen] = React.useState(false);
   const [expenseToDelete, setExpenseToDelete] = React.useState<Expense | null>(null);
 
@@ -86,19 +108,19 @@ export default function MaterialsPage() {
   });
 
   function onSubmit(data: AddMaterialBillFormValues) {
-    const newMaterialBill: Expense = {
-      id: `exp${materialExpenses.length + 1 + mockExpenses.length + Date.now()}`,
+    if (!expensesRef) return;
+    const newMaterialBill: Omit<Expense, 'id'> = {
       date: data.date,
-      description: data.supplier,
-      amount: data.value,
+      description: data.description,
+      amount: data.amount,
       category: "Materials",
-      client: data.destinatary,
+      client: data.client,
       status: "Unpaid", 
     };
-    setMaterialExpenses([newMaterialBill, ...materialExpenses]);
+    addDocumentNonBlocking(expensesRef, newMaterialBill);
     toast({
       title: "Material Bill Added",
-      description: `Bill from ${data.supplier} for ${formatCurrency(data.value)} has been recorded.`,
+      description: `Bill from ${data.description} for ${formatCurrency(data.amount)} has been recorded.`,
     });
     setIsSheetOpen(false);
     form.reset();
@@ -116,9 +138,9 @@ export default function MaterialsPage() {
   };
 
   const handleStatusChange = (id: string, status: "Paid" | "Unpaid") => {
-    setMaterialExpenses((prev) =>
-      prev.map((exp) => (exp.id === id ? { ...exp, status } : exp))
-    );
+    if (!user) return;
+    const docRef = doc(firestore, "users", user.uid, "expenses", id);
+    updateDocumentNonBlocking(docRef, { status });
   };
 
   const handleDeleteClick = (expense: Expense) => {
@@ -127,8 +149,9 @@ export default function MaterialsPage() {
   };
 
   const handleConfirmDelete = () => {
-    if (!expenseToDelete) return;
-    setMaterialExpenses(materialExpenses.filter((expense) => expense.id !== expenseToDelete.id));
+    if (!expenseToDelete || !user) return;
+    const docRef = doc(firestore, "users", user.uid, "expenses", expenseToDelete.id);
+    deleteDocumentNonBlocking(docRef);
     toast({
       title: "Material Bill Deleted",
       description: `The bill from ${expenseToDelete.description} has been removed.`,
@@ -136,6 +159,11 @@ export default function MaterialsPage() {
     setIsAlertOpen(false);
     setExpenseToDelete(null);
   };
+
+  const filteredExpenses = React.useMemo(
+    () => materialExpenses.filter((expense) => expense.category === "Materials"),
+    [materialExpenses]
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -164,67 +192,84 @@ export default function MaterialsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {materialExpenses.map((expense) => (
-                <TableRow key={expense.id}>
-                  <TableCell
-                    onClick={() => handleRowClick(expense.id)}
-                    className="cursor-pointer"
-                  >
-                    {format(expense.date, "LLL dd, y")}
-                  </TableCell>
-                  <TableCell
-                    onClick={() => handleRowClick(expense.id)}
-                    className="font-medium cursor-pointer"
-                  >
-                    {expense.description}
-                  </TableCell>
-                  <TableCell
-                    onClick={() => handleRowClick(expense.id)}
-                    className="cursor-pointer"
-                  >
-                    {expense.client || "-"}
-                  </TableCell>
-                  <TableCell
-                    onClick={() => handleRowClick(expense.id)}
-                    className="text-right cursor-pointer"
-                  >
-                    {formatCurrency(expense.amount)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={expense.status === "Paid" ? "secondary" : "destructive"}
-                    >
-                      {expense.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleStatusChange(expense.id, "Paid")}
-                      disabled={expense.status === "Paid"}
-                    >
-                      Paid
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleStatusChange(expense.id, "Unpaid")}
-                      disabled={expense.status === "Unpaid"}
-                    >
-                      Unpaid
-                    </Button>
-                     <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDeleteClick(expense)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span className="sr-only">Delete</span>
-                    </Button>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center">
+                    Loading...
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filteredExpenses.map((expense) => (
+                  <TableRow key={expense.id}>
+                    <TableCell
+                      onClick={() => handleRowClick(expense.id)}
+                      className="cursor-pointer"
+                    >
+                      {format(new Date(expense.date), "LLL dd, y")}
+                    </TableCell>
+                    <TableCell
+                      onClick={() => handleRowClick(expense.id)}
+                      className="font-medium cursor-pointer"
+                    >
+                      {expense.description}
+                    </TableCell>
+                    <TableCell
+                      onClick={() => handleRowClick(expense.id)}
+                      className="cursor-pointer"
+                    >
+                      {expense.client || "-"}
+                    </TableCell>
+                    <TableCell
+                      onClick={() => handleRowClick(expense.id)}
+                      className="text-right cursor-pointer"
+                    >
+                      {formatCurrency(expense.amount)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={expense.status === "Paid" ? "secondary" : "destructive"}
+                      >
+                        {expense.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right space-x-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleStatusChange(expense.id, "Paid")}
+                        }
+                        disabled={expense.status === "Paid"}
+                      >
+                        Paid
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleStatusChange(expense.id, "Unpaid")}
+                        }
+                        disabled={expense.status === "Unpaid"}
+                      >
+                        Unpaid
+                      </Button>
+                       <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteClick(expense)}
+                        }
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        <span className="sr-only">Delete</span>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
@@ -284,7 +329,7 @@ export default function MaterialsPage() {
                 />
                 <FormField
                   control={form.control}
-                  name="supplier"
+                  name="description"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Supplier</FormLabel>
@@ -297,7 +342,7 @@ export default function MaterialsPage() {
                 />
                 <FormField
                   control={form.control}
-                  name="value"
+                  name="amount"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Value</FormLabel>
@@ -310,7 +355,7 @@ export default function MaterialsPage() {
                 />
                 <FormField
                   control={form.control}
-                  name="destinatary"
+                  name="client"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Destinatary</FormLabel>

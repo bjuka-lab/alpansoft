@@ -7,7 +7,6 @@ import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 
-import { mockBankAndLeasingBills, type BankAndLeasingBill } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
@@ -63,49 +62,66 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useCollection, useFirebase, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase";
+import { collection, doc } from "firebase/firestore";
 
 const addBillSchema = z.object({
   date: z.date({
     required_error: "A date is required.",
   }),
   description: z.string().min(1, "Description is required."),
-  type: z.enum(["Bank", "Leasing"]),
-  value: z.coerce.number().positive("Value must be a positive number."),
+  category: z.enum(["Bank", "Leasing"]),
+  amount: z.coerce.number().positive("Value must be a positive number."),
   notes: z.string().optional(),
   attachment: z.any().optional(),
 });
 
 type AddBillFormValues = z.infer<typeof addBillSchema>;
 
+type BankAndLeasingBill = {
+  id: string;
+  date: Date;
+  description: string;
+  category: "Bank" | "Leasing";
+  amount: number;
+  notes?: string;
+  status: "Paid" | "Unpaid";
+};
+
 export default function BankAndLeasingPage() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const [isAlertOpen, setIsAlertOpen] = React.useState(false);
   const [billToDelete, setBillToDelete] = React.useState<BankAndLeasingBill | null>(null);
   const { toast } = useToast();
-  const [bills, setBills] = React.useState<BankAndLeasingBill[]>(
-    mockBankAndLeasingBills
+  const { firestore, user } = useFirebase();
+
+  const expensesRef = useMemoFirebase(
+    () => (user ? collection(firestore, "users", user.uid, "expenses") : null),
+    [firestore, user]
   );
+  const { data: bills = [], isLoading } = useCollection<BankAndLeasingBill>(expensesRef);
 
   const form = useForm<AddBillFormValues>({
     resolver: zodResolver(addBillSchema),
     defaultValues: {
       description: "",
-      type: "Bank",
+      category: "Bank",
       notes: "",
     },
   });
 
   function onSubmit(data: AddBillFormValues) {
-    const newBill: BankAndLeasingBill = {
-      id: `bnl${bills.length + 1 + Date.now()}`,
-      status: "Unpaid",
+    if (!expensesRef) return;
+    const newBill: Omit<BankAndLeasingBill, 'id' | 'status'> = {
       ...data,
+      category: data.category === 'Bank' ? 'Credit Installments' : 'Leasing',
     };
-    setBills([newBill, ...bills]);
+    addDocumentNonBlocking(expensesRef, {...newBill, status: 'Unpaid'});
+
     toast({
       title: "Entry Added",
       description: `Entry for ${formatCurrency(
-        data.value
+        data.amount
       )} has been recorded.`,
     });
     setIsSheetOpen(false);
@@ -120,9 +136,9 @@ export default function BankAndLeasingPage() {
   };
 
   const handleStatusChange = (id: string, status: "Paid" | "Unpaid") => {
-    setBills((prev) =>
-      prev.map((bill) => (bill.id === id ? { ...bill, status } : bill))
-    );
+    if (!user) return;
+    const docRef = doc(firestore, "users", user.uid, "expenses", id);
+    updateDocumentNonBlocking(docRef, { status });
   };
 
   const handleDeleteClick = (bill: BankAndLeasingBill) => {
@@ -131,8 +147,9 @@ export default function BankAndLeasingPage() {
   };
 
   const handleConfirmDelete = () => {
-    if (!billToDelete) return;
-    setBills(bills.filter((bill) => bill.id !== billToDelete.id));
+    if (!billToDelete || !user) return;
+    const docRef = doc(firestore, "users", user.uid, "expenses", billToDelete.id);
+    deleteDocumentNonBlocking(docRef);
     toast({
       title: "Entry Deleted",
       description: `The entry "${billToDelete.description}" has been removed.`,
@@ -140,6 +157,11 @@ export default function BankAndLeasingPage() {
     setIsAlertOpen(false);
     setBillToDelete(null);
   };
+
+  const filteredBills = React.useMemo(
+    () => bills.filter((bill) => bill.category === "Credit Installments" || bill.category === 'Leasing'),
+    [bills]
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -169,52 +191,60 @@ export default function BankAndLeasingPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {bills.map((bill) => (
-                <TableRow key={bill.id}>
-                  <TableCell>{format(bill.date, "LLL dd, y")}</TableCell>
-                  <TableCell className="font-medium">
-                    {bill.description}
-                  </TableCell>
-                  <TableCell>{bill.type}</TableCell>
-                  <TableCell>{bill.notes}</TableCell>
-                  <TableCell className="text-right">
-                    {formatCurrency(bill.value)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={bill.status === "Paid" ? "secondary" : "destructive"}
-                    >
-                      {bill.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleStatusChange(bill.id, "Paid")}
-                      disabled={bill.status === "Paid"}
-                    >
-                      Paid
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleStatusChange(bill.id, "Unpaid")}
-                      disabled={bill.status === "Unpaid"}
-                    >
-                      Unpaid
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDeleteClick(bill)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span className="sr-only">Delete</span>
-                    </Button>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center">
+                    Loading...
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filteredBills.map((bill) => (
+                  <TableRow key={bill.id}>
+                    <TableCell>{format(new Date(bill.date), "LLL dd, y")}</TableCell>
+                    <TableCell className="font-medium">
+                      {bill.description}
+                    </TableCell>
+                    <TableCell>{bill.category === 'Credit Installments' ? 'Bank' : 'Leasing'}</TableCell>
+                    <TableCell>{bill.notes}</TableCell>
+                    <TableCell className="text-right">
+                      {formatCurrency(bill.amount)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={bill.status === "Paid" ? "secondary" : "destructive"}
+                      >
+                        {bill.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right space-x-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleStatusChange(bill.id, "Paid")}
+                        disabled={bill.status === "Paid"}
+                      >
+                        Paid
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleStatusChange(bill.id, "Unpaid")}
+                        disabled={bill.status === "Unpaid"}
+                      >
+                        Unpaid
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDeleteClick(bill)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        <span className="sr-only">Delete</span>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
@@ -295,7 +325,7 @@ export default function BankAndLeasingPage() {
                 
                 <FormField
                   control={form.control}
-                  name="type"
+                  name="category"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Type</FormLabel>
@@ -320,7 +350,7 @@ export default function BankAndLeasingPage() {
 
                 <FormField
                   control={form.control}
-                  name="value"
+                  name="amount"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Value</FormLabel>
