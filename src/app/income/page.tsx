@@ -6,8 +6,15 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
+import {
+  addDocumentNonBlocking,
+  deleteDocumentNonBlocking,
+  useCollection,
+  useFirebase,
+  useMemoFirebase,
+} from "@/firebase";
+import { collection, doc } from "firebase/firestore";
 
-import { mockIncome, type Income } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
@@ -73,13 +80,23 @@ const addIncomeSchema = z.object({
 });
 
 type AddIncomeFormValues = z.infer<typeof addIncomeSchema>;
+type Income = z.infer<typeof addIncomeSchema> & { id: string };
 
 export default function IncomePage() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const [isAlertOpen, setIsAlertOpen] = React.useState(false);
-  const [incomeToDelete, setIncomeToDelete] = React.useState<Income | null>(null);
+  const [incomeToDelete, setIncomeToDelete] = React.useState<Income | null>(
+    null
+  );
   const { toast } = useToast();
-  const [incomes, setIncomes] = React.useState<Income[]>(mockIncome);
+  const { firestore, user } = useFirebase();
+
+  const incomesRef = useMemoFirebase(
+    () =>
+      user ? collection(firestore, "users", user.uid, "incomes") : null,
+    [firestore, user]
+  );
+  const { data: incomes = [], isLoading } = useCollection(incomesRef);
 
   const form = useForm<AddIncomeFormValues>({
     resolver: zodResolver(addIncomeSchema),
@@ -90,11 +107,8 @@ export default function IncomePage() {
   });
 
   function onSubmit(data: AddIncomeFormValues) {
-    const newIncome: Income = {
-      id: `inc${incomes.length + 1 + Date.now()}`, // More unique ID
-      ...data,
-    };
-    setIncomes([newIncome, ...incomes]);
+    if (!incomesRef) return;
+    addDocumentNonBlocking(incomesRef, data);
     toast({
       title: "Income Added",
       description: `Successfully recorded ${formatCurrency(data.amount)}.`,
@@ -109,8 +123,15 @@ export default function IncomePage() {
   };
 
   const handleConfirmDelete = () => {
-    if (!incomeToDelete) return;
-    setIncomes(incomes.filter((income) => income.id !== incomeToDelete.id));
+    if (!incomeToDelete || !user) return;
+    const docRef = doc(
+      firestore,
+      "users",
+      user.uid,
+      "incomes",
+      incomeToDelete.id
+    );
+    deleteDocumentNonBlocking(docRef);
     toast({
       title: "Income Deleted",
       description: `${incomeToDelete.description} has been removed.`,
@@ -138,7 +159,7 @@ export default function IncomePage() {
           </Button>
         }
       />
-      
+
       <Card>
         <CardContent className="p-0">
           <Table>
@@ -152,28 +173,36 @@ export default function IncomePage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {incomes.map((income) => (
-                <TableRow key={income.id}>
-                  <TableCell>
-                    {format(income.date, "LLL dd, y")}
-                  </TableCell>
-                  <TableCell className="font-medium">{income.description}</TableCell>
-                  <TableCell>{income.category}</TableCell>
-                  <TableCell className="text-right">
-                    {formatCurrency(income.amount)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDeleteClick(income)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span className="sr-only">Delete</span>
-                    </Button>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center">
+                    Loading...
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                incomes.map((income) => (
+                  <TableRow key={income.id}>
+                    <TableCell>{format(income.date, "LLL dd, y")}</TableCell>
+                    <TableCell className="font-medium">
+                      {income.description}
+                    </TableCell>
+                    <TableCell>{income.category}</TableCell>
+                    <TableCell className="text-right">
+                      {formatCurrency(income.amount)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDeleteClick(income)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        <span className="sr-only">Delete</span>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
@@ -182,7 +211,10 @@ export default function IncomePage() {
       <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
         <SheetContent className="sm:max-w-lg">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex h-full flex-col">
+            <form
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="flex h-full flex-col"
+            >
               <SheetHeader>
                 <SheetTitle>Add New Income</SheetTitle>
                 <SheetDescription>
@@ -239,7 +271,10 @@ export default function IncomePage() {
                     <FormItem>
                       <FormLabel>Description</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g., Sale of 500 units" {...field} />
+                        <Input
+                          placeholder="e.g., Sale of 500 units"
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -276,8 +311,12 @@ export default function IncomePage() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="Product Sales">Product Sales</SelectItem>
-                          <SelectItem value="Service Fees">Service Fees</SelectItem>
+                          <SelectItem value="Product Sales">
+                            Product Sales
+                          </SelectItem>
+                          <SelectItem value="Service Fees">
+                            Service Fees
+                          </SelectItem>
                           <SelectItem value="Other">Other</SelectItem>
                         </SelectContent>
                       </Select>
@@ -293,7 +332,11 @@ export default function IncomePage() {
                     <FormItem>
                       <FormLabel>Attach Invoice (PDF)</FormLabel>
                       <FormControl>
-                        <Input type="file" accept=".pdf" {...form.register("invoice")} />
+                        <Input
+                          type="file"
+                          accept=".pdf"
+                          {...form.register("invoice")}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -317,8 +360,8 @@ export default function IncomePage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the income
-              entry for{" "}
+              This action cannot be undone. This will permanently delete the
+              income entry for{" "}
               <span className="font-medium">
                 {incomeToDelete?.description}
               </span>
