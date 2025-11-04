@@ -145,7 +145,6 @@ export default function IncomePage() {
             userId: user.uid,
         }
 
-        // Save the document metadata
         setDocumentNonBlocking(newDocRef, newDocument, {});
 
       } catch (error) {
