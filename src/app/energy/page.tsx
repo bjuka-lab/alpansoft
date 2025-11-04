@@ -143,7 +143,7 @@ export default function EnergyPage() {
 
   const handleDeleteClick = (bill: EnergyBill) => {
     setBillToDelete(bill);
-    setIsAlertOpen(true);
+setIsAlertOpen(true);
   };
 
   const handleConfirmDelete = () => {

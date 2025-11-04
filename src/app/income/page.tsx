@@ -109,7 +109,6 @@ export default function IncomePage() {
   function onSubmit(data: AddIncomeFormValues) {
     if (!incomesRef) return;
     
-    // Generate a new document reference with a unique ID
     const newDocRef = doc(incomesRef);
     const newIncome: Income = {
       ...data,
