@@ -1,0 +1,226 @@
+/**
+ * @file Firebase Security Rules for Alpantek FinTrack.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for personal financial data
+ * and a read-only model for global category data.  All data is nested under
+ * /users/{userId}, ensuring only the authenticated user can access their own
+ * records.  Income and expense categories are globally readable.
+ *
+ * Data Structure:
+ * - /users/{userId}/incomes/{incomeId}: Income records owned by a specific user.
+ * - /users/{userId}/expenses/{expenseId}: Expense records owned by a specific user.
+ * - /users/{userId}/employees/{employeeId}: Employee records managed by a specific user.
+ * - /users/{userId}/employees/{employeeId}/salaryPayments/{salaryPaymentId}: Salary payment records for a specific employee, managed by a specific user.
+ * - /users/{userId}/financialSummaries/{financialSummaryId}: Financial summaries owned by a specific user.
+ * - /users/{userId}/paymentAlerts/{paymentAlertId}: Payment alerts owned by a specific user.
+ * - /users/{userId}/incomes/{incomeId}/documents/{documentId}: Documents (e.g., invoices) related to income records, owned by a specific user.  Requires denormalization of `userId` into the `Document` itself.
+ * - /incomeCategories/{incomeCategoryId}: Global income categories (read-only for all).
+ * - /expenseCategories/{expenseCategoryId}: Global expense categories (read-only for all).
+ *
+ * Key Security Decisions:
+ * - User data is strictly segregated under `/users/{userId}`.
+ * - Listing of user-owned collections is allowed only for the owner.
+ * - Income and expense categories are globally readable to facilitate selection.
+ * - Documents are stored as subcollections of Incomes and require userId to be stored inside of it.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Checks if the request is authenticated.
+     * @return {boolean} True if the request is authenticated, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user ID matches the provided user ID.
+     * @param {string} userId The user ID to compare against.
+     * @return {boolean} True if the user is the owner, false otherwise.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the owner and the document exists.
+     * @param {string} userId The user ID to compare against.
+     * @return {boolean} True if the user is the owner and the document exists, false otherwise.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Income records for a specific user.
+     * @path /users/{userId}/incomes/{incomeId}
+     * @allow (create) User 'user_abc' creates a new income record under their user ID.
+     * @allow (update) User 'user_abc' updates an existing income record under their user ID.
+     * @allow (delete) User 'user_abc' deletes an existing income record under their user ID.
+     * @allow (get) User 'user_abc' reads their own income record.
+     * @allow (list) User 'user_abc' lists all their income records.
+     * @deny (create) User 'user_xyz' attempts to create an income record under user 'user_abc''s ID.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId}/incomes/{incomeId} {
+      allow create: if isOwner(userId) && request.resource.data.id == incomeId;
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Expense records for a specific user.
+     * @path /users/{userId}/expenses/{expenseId}
+     * @allow (create) User 'user_abc' creates a new expense record under their user ID.
+     * @allow (update) User 'user_abc' updates an existing expense record under their user ID.
+     * @allow (delete) User 'user_abc' deletes an existing expense record under their user ID.
+     * @allow (get) User 'user_abc' reads their own expense record.
+     * @allow (list) User 'user_abc' lists all their expense records.
+     * @deny (create) User 'user_xyz' attempts to create an expense record under user 'user_abc''s ID.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId}/expenses/{expenseId} {
+      allow create: if isOwner(userId) && request.resource.data.id == expenseId;
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Employee records for a specific user.
+     * @path /users/{userId}/employees/{employeeId}
+     * @allow (create) User 'user_abc' creates a new employee record under their user ID.
+     * @allow (update) User 'user_abc' updates an existing employee record under their user ID.
+     * @allow (delete) User 'user_abc' deletes an existing employee record under their user ID.
+     * @allow (get) User 'user_abc' reads their own employee record.
+     * @allow (list) User 'user_abc' lists all their employee records.
+     * @deny (create) User 'user_xyz' attempts to create an employee record under user 'user_abc''s ID.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId}/employees/{employeeId} {
+      allow create: if isOwner(userId) && request.resource.data.id == employeeId;
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Salary payment records for a specific employee, belonging to a specific user.
+     * @path /users/{userId}/employees/{employeeId}/salaryPayments/{salaryPaymentId}
+     * @allow (create) User 'user_abc' creates a new salary payment record under their user ID, for a specific employee.
+     * @allow (update) User 'user_abc' updates an existing salary payment record under their user ID, for a specific employee.
+     * @allow (delete) User 'user_abc' deletes an existing salary payment record under their user ID, for a specific employee.
+     * @allow (get) User 'user_abc' reads their own salary payment record for a specific employee.
+     * @allow (list) User 'user_abc' lists all their salary payment records for a specific employee.
+     * @deny (create) User 'user_xyz' attempts to create a salary payment record under user 'user_abc''s ID.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId}/employees/{employeeId}/salaryPayments/{salaryPaymentId} {
+      allow create: if isOwner(userId) && request.resource.data.id == salaryPaymentId;
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Financial summaries for a specific user.
+     * @path /users/{userId}/financialSummaries/{financialSummaryId}
+     * @allow (create) User 'user_abc' creates a new financial summary under their user ID.
+     * @allow (update) User 'user_abc' updates an existing financial summary under their user ID.
+     * @allow (delete) User 'user_abc' deletes an existing financial summary under their user ID.
+     * @allow (get) User 'user_abc' reads their own financial summary.
+     * @allow (list) User 'user_abc' lists all their financial summaries.
+     * @deny (create) User 'user_xyz' attempts to create a financial summary under user 'user_abc''s ID.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId}/financialSummaries/{financialSummaryId} {
+      allow create: if isOwner(userId) && request.resource.data.id == financialSummaryId;
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Payment alerts for a specific user.
+     * @path /users/{userId}/paymentAlerts/{paymentAlertId}
+     * @allow (create) User 'user_abc' creates a new payment alert under their user ID.
+     * @allow (update) User 'user_abc' updates an existing payment alert under their user ID.
+     * @allow (delete) User 'user_abc' deletes an existing payment alert under their user ID.
+     * @allow (get) User 'user_abc' reads their own payment alert.
+     * @allow (list) User 'user_abc' lists all their payment alerts.
+     * @deny (create) User 'user_xyz' attempts to create a payment alert under user 'user_abc''s ID.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId}/paymentAlerts/{paymentAlertId} {
+      allow create: if isOwner(userId) && request.resource.data.id == paymentAlertId;
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Documents (e.g., invoice PDFs) related to income records for a specific user.
+     * @path /users/{userId}/incomes/{incomeId}/documents/{documentId}
+     * @allow (create) User 'user_abc' creates a new document under their user ID and a specific income ID, ensuring the document contains the correct userId.
+     * @allow (update) User 'user_abc' updates an existing document under their user ID and a specific income ID, ensuring they own the document.
+     * @allow (delete) User 'user_abc' deletes an existing document under their user ID and a specific income ID, ensuring they own the document.
+     * @allow (get) User 'user_abc' reads their own document under their user ID and a specific income ID.
+     * @allow (list) User 'user_abc' lists all their documents under their user ID and a specific income ID.
+     * @deny (create) User 'user_xyz' attempts to create a document under user 'user_abc''s ID.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.  Requires the 'userId' to be present in the document data itself.
+     */
+    match /users/{userId}/incomes/{incomeId}/documents/{documentId} {
+      allow create: if isOwner(userId) && request.resource.data.id == documentId && request.resource.data.userId == userId;
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id && request.resource.data.userId == userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Global income categories (read-only for all).
+     * @path /incomeCategories/{incomeCategoryId}
+     * @allow (get) Any user can read any income category.
+     * @allow (list) Any user can list all income categories.
+     * @deny (create) No user can create income categories.
+     * @deny (update) No user can update income categories.
+     * @deny (delete) No user can delete income categories.
+     * @principle Allows public read access to income categories.
+     */
+    match /incomeCategories/{incomeCategoryId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Global expense categories (read-only for all).
+     * @path /expenseCategories/{expenseCategoryId}
+     * @allow (get) Any user can read any expense category.
+     * @allow (list) Any user can list all expense categories.
+     * @deny (create) No user can create expense categories.
+     * @deny (update) No user can update expense categories.
+     * @deny (delete) No user can delete expense categories.
+     * @principle Allows public read access to expense categories.
+     */
+    match /expenseCategories/{expenseCategoryId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

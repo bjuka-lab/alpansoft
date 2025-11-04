@@ -1,0 +1,510 @@
+{
+  "entities": {
+    "Income": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Income",
+      "type": "object",
+      "description": "Represents an income record.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Income record."
+        },
+        "date": {
+          "type": "string",
+          "description": "The date the income was received.",
+          "format": "date-time"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount of income received."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the income source."
+        },
+        "invoiceDocumentId": {
+          "type": "string",
+          "description": "Reference to the Document entity for the invoice PDF. (Relationship: Income 1:1 Document)"
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Reference to the IncomeCategory entity. (Relationship: IncomeCategory 1:N Income)"
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "amount",
+        "description",
+        "categoryId"
+      ]
+    },
+    "Expense": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Expense",
+      "type": "object",
+      "description": "Represents an expense record.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Expense record."
+        },
+        "date": {
+          "type": "string",
+          "description": "The date the expense was incurred.",
+          "format": "date-time"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount of the expense."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the expense."
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Reference to the ExpenseCategory entity. (Relationship: ExpenseCategory 1:N Expense)"
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "amount",
+        "description",
+        "categoryId"
+      ]
+    },
+    "Employee": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Employee",
+      "type": "object",
+      "description": "Represents an employee record.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Employee record."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the employee."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the employee."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the employee.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The phone number of the employee."
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email"
+      ]
+    },
+    "SalaryPayment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SalaryPayment",
+      "type": "object",
+      "description": "Represents a salary payment record.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SalaryPayment record."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to the Employee entity. (Relationship: Employee 1:N SalaryPayment)"
+        },
+        "date": {
+          "type": "string",
+          "description": "The date the salary payment was made.",
+          "format": "date-time"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount of the salary payment."
+        },
+        "taxes": {
+          "type": "number",
+          "description": "The amount of taxes deducted from the salary."
+        },
+        "contributions": {
+          "type": "number",
+          "description": "The amount of contributions deducted from the salary."
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "date",
+        "amount",
+        "taxes",
+        "contributions"
+      ]
+    },
+    "FinancialSummary": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FinancialSummary",
+      "type": "object",
+      "description": "Represents a financial summary for a specific period.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the FinancialSummary record."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date of the period.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The end date of the period.",
+          "format": "date-time"
+        },
+        "totalIncome": {
+          "type": "number",
+          "description": "The total income for the period."
+        },
+        "totalExpenses": {
+          "type": "number",
+          "description": "The total expenses for the period."
+        },
+        "netBalance": {
+          "type": "number",
+          "description": "The net balance for the period (totalIncome - totalExpenses)."
+        }
+      },
+      "required": [
+        "id",
+        "startDate",
+        "endDate",
+        "totalIncome",
+        "totalExpenses",
+        "netBalance"
+      ]
+    },
+    "PaymentAlert": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PaymentAlert",
+      "type": "object",
+      "description": "Represents an alert for an upcoming or overdue payment.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PaymentAlert record."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the payment alert."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The due date for the payment.",
+          "format": "date-time"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount of the payment."
+        },
+        "isOverdue": {
+          "type": "boolean",
+          "description": "Indicates whether the payment is overdue."
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "dueDate",
+        "amount",
+        "isOverdue"
+      ]
+    },
+    "Document": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Document",
+      "type": "object",
+      "description": "Represents a stored document (e.g., invoice).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Document record."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "The name of the file."
+        },
+        "fileType": {
+          "type": "string",
+          "description": "The type of the file (e.g., 'pdf', 'jpeg')."
+        },
+        "fileSize": {
+          "type": "number",
+          "description": "The size of the file in bytes."
+        },
+        "storageLocation": {
+          "type": "string",
+          "description": "The location of the file in Firebase Storage (e.g., a URL)."
+        }
+      },
+      "required": [
+        "id",
+        "fileName",
+        "fileType",
+        "fileSize",
+        "storageLocation"
+      ]
+    },
+    "IncomeCategory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "IncomeCategory",
+      "type": "object",
+      "description": "Represents a category for income records.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the IncomeCategory record."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the income category (e.g., 'Salary', 'Investments')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the income category."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description"
+      ]
+    },
+    "ExpenseCategory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ExpenseCategory",
+      "type": "object",
+      "description": "Represents a category for expense records.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ExpenseCategory record."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the expense category (e.g., 'Materials', 'Salaries')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the expense category."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}/incomes/{incomeId}",
+        "definition": {
+          "entityName": "Income",
+          "schema": {
+            "$ref": "#/backend/entities/Income"
+          },
+          "description": "Stores income records for a specific user. Only the user can access their own income records. Includes 'userId' as a parameter to scope data access to the authenticated user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user."
+            },
+            {
+              "name": "incomeId",
+              "description": "The ID of the income record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/expenses/{expenseId}",
+        "definition": {
+          "entityName": "Expense",
+          "schema": {
+            "$ref": "#/backend/entities/Expense"
+          },
+          "description": "Stores expense records for a specific user. Only the user can access their own expense records. Includes 'userId' as a parameter to scope data access to the authenticated user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user."
+            },
+            {
+              "name": "expenseId",
+              "description": "The ID of the expense record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/employees/{employeeId}",
+        "definition": {
+          "entityName": "Employee",
+          "schema": {
+            "$ref": "#/backend/entities/Employee"
+          },
+          "description": "Stores employee records for a specific user, assuming the user is managing employees. Only the user can access their own employee records. Includes 'userId' as a parameter to scope data access to the authenticated user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user."
+            },
+            {
+              "name": "employeeId",
+              "description": "The ID of the employee record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/employees/{employeeId}/salaryPayments/{salaryPaymentId}",
+        "definition": {
+          "entityName": "SalaryPayment",
+          "schema": {
+            "$ref": "#/backend/entities/SalaryPayment"
+          },
+          "description": "Stores salary payment records for a specific employee, belonging to a specific user. Includes 'userId', 'employeeId' as parameters to scope data access.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user."
+            },
+            {
+              "name": "employeeId",
+              "description": "The ID of the employee record."
+            },
+            {
+              "name": "salaryPaymentId",
+              "description": "The ID of the salary payment record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/financialSummaries/{financialSummaryId}",
+        "definition": {
+          "entityName": "FinancialSummary",
+          "schema": {
+            "$ref": "#/backend/entities/FinancialSummary"
+          },
+          "description": "Stores financial summaries for a specific user. Only the user can access their own financial summaries. Includes 'userId' as a parameter to scope data access to the authenticated user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user."
+            },
+            {
+              "name": "financialSummaryId",
+              "description": "The ID of the financial summary record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/paymentAlerts/{paymentAlertId}",
+        "definition": {
+          "entityName": "PaymentAlert",
+          "schema": {
+            "$ref": "#/backend/entities/PaymentAlert"
+          },
+          "description": "Stores payment alerts for a specific user. Only the user can access their own payment alerts. Includes 'userId' as a parameter to scope data access to the authenticated user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user."
+            },
+            {
+              "name": "paymentAlertId",
+              "description": "The ID of the payment alert record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/incomes/{incomeId}/documents/{documentId}",
+        "definition": {
+          "entityName": "Document",
+          "schema": {
+            "$ref": "#/backend/entities/Document"
+          },
+          "description": "Stores documents (e.g., invoice PDFs) related to income records for a specific user. Includes 'userId' and 'incomeId' as parameters to scope data access. This path assumes that documents are only accessible through the income record. The document also needs to have userId denormalized inside of the document object itself",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user."
+            },
+            {
+              "name": "incomeId",
+              "description": "The ID of the income record."
+            },
+            {
+              "name": "documentId",
+              "description": "The ID of the document."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/incomeCategories/{incomeCategoryId}",
+        "definition": {
+          "entityName": "IncomeCategory",
+          "schema": {
+            "$ref": "#/backend/entities/IncomeCategory"
+          },
+          "description": "Stores global income categories.  Access control will depend on the category's intended use (e.g., read-only for all users, admin-only).",
+          "params": [
+            {
+              "name": "incomeCategoryId",
+              "description": "The ID of the income category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/expenseCategories/{expenseCategoryId}",
+        "definition": {
+          "entityName": "ExpenseCategory",
+          "schema": {
+            "$ref": "#/backend/entities/ExpenseCategory"
+          },
+          "description": "Stores global expense categories. Access control will depend on the category's intended use (e.g., read-only for all users, admin-only).",
+          "params": [
+            {
+              "name": "expenseCategoryId",
+              "description": "The ID of the expense category."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to provide a secure and scalable solution for the Alpantek FinTrack application. Each user's data is segregated under their respective user ID, ensuring data privacy and simplified security rules. The structure prioritizes authorization independence, eliminating the need for `get()` calls in security rules by denormalizing authorization data where necessary. \n\nThe design employs the following strategies:\n\n1.  **Authorization Independence:** User-owned data is stored under `/users/{userId}`, eliminating cross-collection dependencies. Denormalization is used where necessary, such as with the `Document` subcollection of `Income`, where the user ID from the parent `Income` document could be denormalized into the `Document` to ensure security rules can be applied independently. This avoids using `get()` calls to check the parent document's ownership.\n\n2.  **Structural Segregation:** Each top-level collection (`incomes`, `expenses`, `employees`, `financialSummaries`, `paymentAlerts`, `incomeCategories`, `expenseCategories`, and `documents`) serves a distinct purpose and security profile. User-specific data is nested under `/users/{userId}`, while categories are global but access-controlled.\n\n3.  **Access Modeling:**\n    *   **Private Data:** Most data is private and accessible only to the user. This is enforced by the `/users/{userId}` path structure.\n    *   **Hierarchical Paths:** The path `/users/{userId}/{collection}/{documentId}` is used for user-owned data.\n\n4.  **QAPs (Rules are not Filters):** The data structure enables secure list operations. Because user-specific data is stored under `/users/{userId}`, listing operations are naturally scoped to the authenticated user. Global collections like `incomeCategories` and `expenseCategories` can be secured based on their purpose (e.g., read-only for all users, or admin-only access).\n\n5. **Invariants**\n    * Document are linked to Incomes by a document Id. Ownership is guaranteed by the user ID in parent object"
+  }
+}
