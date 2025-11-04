@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -69,6 +70,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import type { Document } from "@/lib/data";
 
 const addIncomeSchema = z.object({
   date: z.date({
@@ -87,7 +89,7 @@ type Income = {
   description: string;
   amount: number;
   category: "Product Sales" | "Service Fees" | "Other";
-  invoiceUrl?: string;
+  invoiceDocumentId?: string;
 };
 
 export default function IncomePage() {
@@ -116,33 +118,58 @@ export default function IncomePage() {
   });
 
   async function onSubmit(data: AddIncomeFormValues) {
-    if (!incomesRef || !user) return;
+    if (!incomesRef || !user || !firestore) return;
 
-    let invoiceUrl = "";
+    const newIncomeRef = doc(incomesRef);
+    const newIncomeId = newIncomeRef.id;
+    let invoiceDocumentId: string | undefined = undefined;
+
     if (data.invoice && data.invoice.length > 0) {
+      const file: File = data.invoice[0];
       try {
-        invoiceUrl = await uploadFile(
-          data.invoice[0],
-          `invoices/income/${user.uid}`
+        const invoiceUrl = await uploadFile(
+          file,
+          `invoices/income/${user.uid}/${newIncomeId}`
         );
+
+        const documentsRef = collection(firestore, "users", user.uid, "incomes", newIncomeId, "documents");
+        const newDocRef = doc(documentsRef);
+        invoiceDocumentId = newDocRef.id;
+
+        const newDocument: Document = {
+            id: invoiceDocumentId,
+            fileName: file.name,
+            fileType: file.type,
+            fileSize: file.size,
+            storageLocation: invoiceUrl,
+            userId: user.uid,
+        }
+
+        // Save the document metadata
+        setDocumentNonBlocking(newDocRef, newDocument, {});
+
       } catch (error) {
+        console.error("File upload or document creation failed:", error);
         toast({
           title: "Upload Failed",
-          description: "There was an error uploading your invoice.",
+          description: "There was an error processing your invoice.",
           variant: "destructive",
         });
         return;
       }
     }
 
-    const newDocRef = doc(incomesRef);
     const newIncome: Income = {
-      id: newDocRef.id,
-      ...data,
-      ...(invoiceUrl && { invoiceUrl }),
+      id: newIncomeId,
+      date: data.date,
+      description: data.description,
+      amount: data.amount,
+      category: data.category,
+      ...(invoiceDocumentId && { invoiceDocumentId }),
     };
 
-    setDocumentNonBlocking(newDocRef, newIncome, {});
+    setDocumentNonBlocking(newIncomeRef, newIncome, {});
+
     toast({
       title: "Income Added",
       description: `Successfully recorded ${formatCurrency(data.amount)}.`,
@@ -416,3 +443,5 @@ export default function IncomePage() {
     </div>
   );
 }
+
+    

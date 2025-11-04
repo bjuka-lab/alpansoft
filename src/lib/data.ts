@@ -1,9 +1,11 @@
+
 export type Income = {
   id: string;
   date: Date;
   description: string;
   amount: number;
   category: "Product Sales" | "Service Fees" | "Other";
+  invoiceDocumentId?: string;
 };
 
 export type Expense = {
@@ -15,7 +17,17 @@ export type Expense = {
   client?: string;
   project?: string;
   status?: "Paid" | "Unpaid";
+  attachmentUrl?: string;
 };
+
+export type Document = {
+  id: string;
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  storageLocation: string;
+  userId: string;
+}
 
 export type DetailedMaterial = {
   id: string;
@@ -146,3 +158,5 @@ export const mockExpenseChartData = [
     { category: "Credit", total: 1200 },
     { category: "Other", total: 0 },
 ];
+
+    
