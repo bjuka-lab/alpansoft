@@ -14,7 +14,7 @@ import {
   useFirebase,
   useMemoFirebase,
 } from "@/firebase";
-import { collection, doc }from "firebase/firestore";
+import { collection, doc } from "firebase/firestore";
 
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -122,7 +122,10 @@ export default function BankAndLeasingPage() {
     const newDocRef = doc(expensesRef);
     const newBill = {
       id: newDocRef.id,
-      ...data,
+      date: data.date,
+      description: data.description,
+      amount: data.amount,
+      notes: data.notes,
       category: data.category === 'Bank' ? 'Credit Installments' : 'Leasing',
       status: 'Unpaid',
     };

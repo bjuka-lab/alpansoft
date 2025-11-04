@@ -14,7 +14,7 @@ import {
   useFirebase,
   useMemoFirebase,
 } from "@/firebase";
-import { collection, doc }from "firebase/firestore";
+import { collection, doc } from "firebase/firestore";
 
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
