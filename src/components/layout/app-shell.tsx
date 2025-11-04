@@ -45,7 +45,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader className="p-4">
-            <SheetTitle className="sr-only">Menu</SheetTitle>
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
