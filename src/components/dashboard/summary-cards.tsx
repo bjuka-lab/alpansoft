@@ -1,17 +1,6 @@
+"use client";
 
-import {
-  mockIncome,
-  mockExpenses,
-  mockEnergyBills,
-  mockTaxBills,
-  mockBankAndLeasingBills,
-} from "@/lib/data";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { useMemo } from "react";
 import {
   DollarSign,
   TrendingUp,
@@ -19,49 +8,62 @@ import {
   Check,
   X,
 } from "lucide-react";
+import { collection } from "firebase/firestore";
+import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
+
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+type Income = {
+  id: string;
+  amount: number;
+};
+
+type Expense = {
+  id: string;
+  amount: number;
+  status: "Paid" | "Unpaid";
+  category: string;
+};
 
 export function SummaryCards() {
-  const totalIncome = mockIncome.reduce((sum, item) => sum + item.amount, 0);
+  const { firestore, user } = useFirebase();
 
-  const materialExpenses = mockExpenses.filter(
-    (exp) => exp.category === "Materials"
+  const incomesRef = useMemoFirebase(
+    () => (user ? collection(firestore, "users", user.uid, "incomes") : null),
+    [firestore, user]
   );
-  const employeeSalaries = mockExpenses.filter(
-    (exp) => exp.category === "Salaries"
+  const { data: incomes = [] } = useCollection<Income>(incomesRef);
+
+  const expensesRef = useMemoFirebase(
+    () => (user ? collection(firestore, "users", user.uid, "expenses") : null),
+    [firestore, user]
   );
+  const { data: expenses = [] } = useCollection<Expense>(expensesRef);
 
-  const totalExpenses =
-    materialExpenses.reduce((sum, item) => sum + item.amount, 0) +
-    employeeSalaries.reduce((sum, item) => sum + item.amount, 0) +
-    mockEnergyBills.reduce((sum, item) => sum + item.value, 0) +
-    mockTaxBills.reduce((sum, item) => sum + item.value, 0) +
-    mockBankAndLeasingBills.reduce((sum, item) => sum + item.value, 0);
+  const {
+    totalIncome,
+    totalExpenses,
+    netBalance,
+    totalPaid,
+    totalUnpaid,
+  } = useMemo(() => {
+    const totalIncome = (incomes || []).reduce((sum, item) => sum + item.amount, 0);
+    const totalExpenses = (expenses || []).reduce((sum, item) => sum + item.amount, 0);
+    const netBalance = totalIncome - totalExpenses;
+    const totalPaid = (expenses || [])
+      .filter((bill) => bill.status === "Paid")
+      .reduce((sum, bill) => sum + bill.amount, 0);
+    const totalUnpaid = (expenses || [])
+      .filter((bill) => bill.status === "Unpaid")
+      .reduce((sum, bill) => sum + bill.amount, 0);
 
-  const netBalance = totalIncome - totalExpenses;
-
-  const allBills = [
-    ...materialExpenses.map((bill) => ({
-      amount: bill.amount,
-      status: bill.status,
-    })),
-    ...mockEnergyBills.map((bill) => ({
-      amount: bill.value,
-      status: bill.status,
-    })),
-    ...mockTaxBills.map((bill) => ({ amount: bill.value, status: bill.status })),
-    ...mockBankAndLeasingBills.map((bill) => ({
-      amount: bill.value,
-      status: bill.status,
-    })),
-  ];
-
-  const totalPaid = allBills
-    .filter((bill) => bill.status === "Paid")
-    .reduce((sum, bill) => sum + bill.amount, 0);
-
-  const totalUnpaid = allBills
-    .filter((bill) => bill.status === "Unpaid")
-    .reduce((sum, bill) => sum + bill.amount, 0);
+    return { totalIncome, totalExpenses, netBalance, totalPaid, totalUnpaid };
+  }, [incomes, expenses]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
