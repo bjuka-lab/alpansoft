@@ -4,10 +4,10 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 
 import { mockEmployees, type Employee } from "@/lib/data";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/page-header";
 import {
   Table,
@@ -37,6 +37,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
 
 const addEmployeeSchema = z.object({
   name: z.string().min(1, "Name is required."),
@@ -50,6 +61,8 @@ type AddEmployeeFormValues = z.infer<typeof addEmployeeSchema>;
 
 export default function EmployeesPage() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const [isAlertOpen, setIsAlertOpen] = React.useState(false);
+  const [employeeToDelete, setEmployeeToDelete] = React.useState<Employee | null>(null);
   const { toast } = useToast();
   const [employees, setEmployees] = React.useState<Employee[]>(mockEmployees);
 
@@ -64,7 +77,7 @@ export default function EmployeesPage() {
 
   function onSubmit(data: AddEmployeeFormValues) {
     const newEmployee: Employee = {
-      id: `emp${employees.length + 1}`,
+      id: `emp${employees.length + 1 + Date.now()}`,
       ...data,
     };
     setEmployees([newEmployee, ...employees]);
@@ -81,6 +94,22 @@ export default function EmployeesPage() {
       style: "currency",
       currency: "USD",
     }).format(amount);
+  };
+
+  const handleDeleteClick = (employee: Employee) => {
+    setEmployeeToDelete(employee);
+    setIsAlertOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!employeeToDelete) return;
+    setEmployees(employees.filter((employee) => employee.id !== employeeToDelete.id));
+    toast({
+      title: "Employee Deleted",
+      description: `${employeeToDelete.name} ${employeeToDelete.surname} has been removed.`,
+    });
+    setIsAlertOpen(false);
+    setEmployeeToDelete(null);
   };
 
   const totalMonthlyCost = employees.reduce(
@@ -111,6 +140,7 @@ export default function EmployeesPage() {
                 <TableHead>Position</TableHead>
                 <TableHead className="text-right">Salary Net</TableHead>
                 <TableHead className="text-right">Tax</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -125,12 +155,22 @@ export default function EmployeesPage() {
                    <TableCell className="text-right">
                     {formatCurrency(employee.tax)}
                   </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDeleteClick(employee)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span className="sr-only">Delete</span>
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell colSpan={4} className="text-right font-bold">Total Monthly Cost</TableCell>
+                <TableCell colSpan={5} className="text-right font-bold">Total Monthly Cost</TableCell>
                 <TableCell className="text-right font-bold">{formatCurrency(totalMonthlyCost)}</TableCell>
               </TableRow>
             </TableFooter>
@@ -230,6 +270,30 @@ export default function EmployeesPage() {
           </Form>
         </SheetContent>
       </Sheet>
+
+      <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the employee{" "}
+              <span className="font-medium">
+                {employeeToDelete?.name} {employeeToDelete?.surname}
+              </span>
+              .
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              className={cn(buttonVariants({ variant: "destructive" }))}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
