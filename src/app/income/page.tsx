@@ -120,6 +120,8 @@ export default function IncomePage() {
   const { firestore, user } = useFirebase();
   const [formState, formAction] = useActionState(addIncome, initialState);
 
+  const formRef = React.useRef<HTMLFormElement>(null);
+
   const incomesRef = useMemoFirebase(
     () =>
       user ? collection(firestore, "users", user.uid, "incomes") : null,
@@ -127,6 +129,7 @@ export default function IncomePage() {
   );
   const { data: incomes, isLoading } = useCollection<Income>(incomesRef);
 
+  // This form is only for client-side validation and managing complex inputs
   const form = useForm<AddIncomeFormValues>({
     resolver: zodResolver(addIncomeSchema),
     defaultValues: {
@@ -151,6 +154,7 @@ export default function IncomePage() {
         });
         setIsSheetOpen(false);
         form.reset();
+        formRef.current?.reset();
       }
     }
   }, [formState, toast, form]);
@@ -252,7 +256,7 @@ export default function IncomePage() {
       <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
         <SheetContent className="sm:max-w-lg">
           <Form {...form}>
-            <form action={formAction} className="flex h-full flex-col">
+            <form ref={formRef} action={formAction} className="flex h-full flex-col">
               <SheetHeader>
                 <SheetTitle>Add New Income</SheetTitle>
                 <SheetDescription>
@@ -266,6 +270,8 @@ export default function IncomePage() {
                   render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel>Date</FormLabel>
+                      {/* Hidden input to pass date to server action */}
+                      <input type="hidden" name="date" value={field.value?.toISOString()} />
                       <Popover>
                         <PopoverTrigger asChild>
                           <FormControl>

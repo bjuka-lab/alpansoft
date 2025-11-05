@@ -6,33 +6,17 @@ import { z } from 'zod';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
-import { getAuth } from 'firebase-admin/auth';
-import { cookies } from 'next/headers';
+import { getAuthenticatedUser } from '@/app/auth/actions';
 
 import type { Document } from '@/lib/data';
 
-// Ensure Firebase Admin is initialized
+// Ensure Firebase Admin is initialized for Firestore/Storage access
+// Note: Auth is handled by the centralized getAuthenticatedUser function
 if (!getApps().length) {
   initializeApp({
     projectId: 'studio-4894116963-2dc5e',
     storageBucket: 'studio-4894116963-2dc5e.appspot.com',
   });
-}
-
-/**
- * Securely gets the authenticated user's UID from the session cookie.
- * @returns The user's UID or null if not authenticated.
- */
-async function getAuthenticatedUser() {
-  try {
-    const sessionCookie = cookies().get('session')?.value;
-    if (!sessionCookie) return null;
-    const decodedToken = await getAuth().verifySessionCookie(sessionCookie, true);
-    return decodedToken.uid;
-  } catch (error) {
-    console.error('Authentication error:', error);
-    return null;
-  }
 }
 
 const addIncomeSchema = z.object({
@@ -61,7 +45,7 @@ export async function addIncome(prevState: any, formData: FormData) {
   if (!userId) {
     return {
       message: 'You must be logged in to add income.',
-      errors: true,
+      errors: { _form: ['Authentication failed.'] },
     };
   }
 
@@ -75,7 +59,6 @@ export async function addIncome(prevState: any, formData: FormData) {
   });
 
   if (!validatedFields.success) {
-    console.error(validatedFields.error);
     return {
       message: 'Validation failed. Please check your inputs.',
       errors: validatedFields.error.flatten().fieldErrors,
@@ -88,8 +71,8 @@ export async function addIncome(prevState: any, formData: FormData) {
   const firestore = getFirestore();
   const storage = getStorage().bucket('studio-4894116963-2dc5e.appspot.com');
 
-  const incomesRef = collection(firestore, 'users', userId, 'incomes');
-  const newIncomeRef = doc(incomesRef);
+  const incomesRef = firestore.collection('users').doc(userId).collection('incomes');
+  const newIncomeRef = incomesRef.doc();
   const newIncomeId = newIncomeRef.id;
 
   try {
@@ -106,8 +89,8 @@ export async function addIncome(prevState: any, formData: FormData) {
         expires: '03-09-2491',
       });
       
-      const documentsRef = collection(firestore, 'users', userId, 'incomes', newIncomeId, 'documents');
-      const newDocRef = doc(documentsRef);
+      const documentsRef = firestore.collection('users').doc(userId).collection('incomes').doc(newIncomeId).collection('documents');
+      const newDocRef = documentsRef.doc();
       invoiceDocumentId = newDocRef.id;
 
       const newDocument: Document = {
@@ -140,7 +123,7 @@ export async function addIncome(prevState: any, formData: FormData) {
     console.error('Failed to add income:', error);
     return {
       message: 'Failed to add income. Please try again.',
-      errors: true,
+      errors: { _form: ['An unexpected error occurred.'] },
     };
   }
 }
