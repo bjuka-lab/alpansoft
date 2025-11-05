@@ -77,6 +77,7 @@ const addIncomeSchema = z.object({
     required_error: "A date is required.",
   }),
   description: z.string().min(1, "Description is required."),
+  client: z.string().min(1, "Client is required."),
   amount: z.coerce.number().positive("Amount must be positive."),
   category: z.enum(["Product Sales", "Service Fees", "Other"]),
   invoice: z.any().optional(),
@@ -87,6 +88,7 @@ type Income = {
   id: string;
   date: any;
   description: string;
+  client: string;
   amount: number;
   category: "Product Sales" | "Service Fees" | "Other";
   invoiceDocumentId?: string;
@@ -114,6 +116,7 @@ export default function IncomePage() {
     defaultValues: {
       category: "Product Sales",
       description: "",
+      client: "",
     },
   });
 
@@ -162,6 +165,7 @@ export default function IncomePage() {
       id: newIncomeId,
       date: data.date,
       description: data.description,
+      client: data.client,
       amount: data.amount,
       category: data.category,
       ...(invoiceDocumentId && { invoiceDocumentId }),
@@ -227,6 +231,7 @@ export default function IncomePage() {
               <TableRow>
                 <TableHead>Date</TableHead>
                 <TableHead>Description</TableHead>
+                <TableHead>Client</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -235,7 +240,7 @@ export default function IncomePage() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">
+                  <TableCell colSpan={6} className="text-center">
                     Loading...
                   </TableCell>
                 </TableRow>
@@ -246,6 +251,7 @@ export default function IncomePage() {
                     <TableCell className="font-medium">
                       {income.description}
                     </TableCell>
+                    <TableCell>{income.client}</TableCell>
                     <TableCell>{income.category}</TableCell>
                     <TableCell className="text-right">
                       {formatCurrency(income.amount)}
@@ -333,6 +339,23 @@ export default function IncomePage() {
                       <FormControl>
                         <Input
                           placeholder="e.g., Sale of 500 units"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="client"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Client</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="e.g., ACME Corporation"
                           {...field}
                         />
                       </FormControl>
@@ -442,5 +465,3 @@ export default function IncomePage() {
     </div>
   );
 }
-
-    

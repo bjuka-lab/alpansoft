@@ -3,6 +3,7 @@ export type Income = {
   id: string;
   date: Date;
   description: string;
+  client: string;
   amount: number;
   category: "Product Sales" | "Service Fees" | "Other";
   invoiceDocumentId?: string;

@@ -7,12 +7,14 @@ const incomes = [
     description: "Sale of 500 units of Product A",
     amount: 15000,
     category: "Product Sales",
+    client: "Client A",
   },
   {
     date: new Date("2024-07-22"),
     description: "Service contract with Client X",
     amount: 7500,
     category: "Service Fees",
+    client: "Client X",
   },
 ];
 
