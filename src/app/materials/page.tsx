@@ -73,7 +73,6 @@ const addMaterialBillSchema = z.object({
   }),
   description: z.string().min(1, "Supplier is required."),
   amount: z.coerce.number().positive("Value must be a positive number."),
-  client: z.string().min(1, "Destinatary is required."),
   attachment: z.any().optional(),
 });
 
@@ -140,7 +139,6 @@ export default function MaterialsPage() {
       description: data.description,
       amount: data.amount,
       category: "Materials",
-      client: data.client,
       status: "Unpaid",
       ...(attachmentUrl && { attachmentUrl }),
     };
@@ -213,7 +211,6 @@ export default function MaterialsPage() {
               <TableRow>
                 <TableHead>Date</TableHead>
                 <TableHead>Supplier</TableHead>
-                <TableHead>Destinatary</TableHead>
                 <TableHead className="text-right">Value</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -222,7 +219,7 @@ export default function MaterialsPage() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center">
+                  <TableCell colSpan={5} className="text-center">
                     Loading...
                   </TableCell>
                 </TableRow>
@@ -236,10 +233,6 @@ export default function MaterialsPage() {
                       className="font-medium"
                     >
                       {expense.description}
-                    </TableCell>
-                    <TableCell
-                    >
-                      {expense.client || "-"}
                     </TableCell>
                     <TableCell
                       className="text-right"
@@ -376,19 +369,6 @@ export default function MaterialsPage() {
                 />
                 <FormField
                   control={form.control}
-                  name="client"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Destinatary</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., Main Warehouse" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
                   name="attachment"
                   render={() => (
                     <FormItem>
@@ -439,5 +419,3 @@ export default function MaterialsPage() {
     </div>
   );
 }
-
-    

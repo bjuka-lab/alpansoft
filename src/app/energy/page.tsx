@@ -71,7 +71,6 @@ const addEnergyBillSchema = z.object({
   date: z.date({
     required_error: "A date is required.",
   }),
-  client: z.string().min(1, "Destinatary is required."),
 });
 
 type AddEnergyBillFormValues = z.infer<typeof addEnergyBillSchema>;
@@ -81,7 +80,6 @@ type EnergyBill = {
   description: string;
   amount: number;
   date: any;
-  client: string;
   status: "Paid" | "Unpaid";
   category: "Energy";
 };
@@ -103,7 +101,6 @@ export default function EnergyPage() {
     resolver: zodResolver(addEnergyBillSchema),
     defaultValues: {
       description: "",
-      client: "",
     },
   });
 
@@ -183,7 +180,6 @@ setIsAlertOpen(true);
             <TableHeader>
               <TableRow>
                 <TableHead>Supplier</TableHead>
-                <TableHead>Destinatary</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead className="text-right">Value</TableHead>
                 <TableHead>Status</TableHead>
@@ -193,7 +189,7 @@ setIsAlertOpen(true);
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center">
+                  <TableCell colSpan={5} className="text-center">
                     Loading...
                   </TableCell>
                 </TableRow>
@@ -201,7 +197,6 @@ setIsAlertOpen(true);
                 (filteredBills || []).map((bill) => (
                   <TableRow key={bill.id}>
                     <TableCell className="font-medium">{bill.description}</TableCell>
-                    <TableCell>{bill.client}</TableCell>
                     <TableCell>{bill.date ? format(new Date(bill.date.seconds * 1000), "LLL dd, y") : 'N/A'}</TableCell>
                     <TableCell className="text-right">
                       {formatCurrency(bill.amount)}
@@ -330,20 +325,6 @@ setIsAlertOpen(true);
                     </FormItem>
                   )}
                 />
-
-                <FormField
-                  control={form.control}
-                  name="client"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Destinatary</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., Main Office" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
               </div>
 
               <SheetFooter className="pt-4">
@@ -383,5 +364,3 @@ setIsAlertOpen(true);
     </div>
   );
 }
-
-    
