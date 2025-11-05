@@ -2,18 +2,17 @@
 "use client";
 
 import * as React from "react";
+import { useFormState, useFormStatus } from "react-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import {
-  setDocumentNonBlocking,
   deleteDocumentNonBlocking,
   useCollection,
   useFirebase,
   useMemoFirebase,
-  useStorage,
 } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 
@@ -70,7 +69,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { Document } from "@/lib/data";
+import { addIncome } from "./actions";
 
 const addIncomeSchema = z.object({
   date: z.date({
@@ -94,6 +93,21 @@ type Income = {
   invoiceDocumentId?: string;
 };
 
+const initialState = {
+  message: "",
+  errors: null,
+};
+
+function SubmitButton() {
+  const { pending } = useFormStatus();
+
+  return (
+    <Button type="submit" disabled={pending}>
+      {pending ? "Saving..." : "Save Income"}
+    </Button>
+  );
+}
+
 export default function IncomePage() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const [isAlertOpen, setIsAlertOpen] = React.useState(false);
@@ -102,7 +116,7 @@ export default function IncomePage() {
   );
   const { toast } = useToast();
   const { firestore, user } = useFirebase();
-  const { uploadFile, isUploading } = useStorage();
+  const [formState, formAction] = useFormState(addIncome, initialState);
 
   const incomesRef = useMemoFirebase(
     () =>
@@ -120,66 +134,25 @@ export default function IncomePage() {
     },
   });
 
-  async function onSubmit(data: AddIncomeFormValues) {
-    if (!incomesRef || !user) return;
-
-    const newIncomeRef = doc(incomesRef);
-    const newIncomeId = newIncomeRef.id;
-    let invoiceDocumentId: string | undefined = undefined;
-
-    if (data.invoice && data.invoice.length > 0) {
-      const file: File = data.invoice[0];
-      try {
-        const invoiceUrl = await uploadFile(
-          file,
-          `invoices/income/${user.uid}/${newIncomeId}`
-        );
-
-        const documentsRef = collection(firestore, "users", user.uid, "incomes", newIncomeId, "documents");
-        const newDocRef = doc(documentsRef);
-        invoiceDocumentId = newDocRef.id;
-
-        const newDocument: Document = {
-            id: invoiceDocumentId,
-            fileName: file.name,
-            fileType: file.type,
-            fileSize: file.size,
-            storageLocation: invoiceUrl,
-            userId: user.uid,
-        }
-
-        setDocumentNonBlocking(newDocRef, newDocument, {});
-
-      } catch (error) {
-        console.error("File upload or document creation failed:", error);
+  React.useEffect(() => {
+    if (formState.message) {
+      if (formState.errors) {
         toast({
-          title: "Upload Failed",
-          description: "There was an error processing your invoice.",
+          title: "Error",
+          description: formState.message,
           variant: "destructive",
         });
-        return;
+      } else {
+        toast({
+          title: "Success",
+          description: formState.message,
+        });
+        setIsSheetOpen(false);
+        form.reset();
       }
     }
+  }, [formState, toast, form]);
 
-    const newIncome: Income = {
-      id: newIncomeId,
-      date: data.date,
-      description: data.description,
-      client: data.client,
-      amount: data.amount,
-      category: data.category,
-      ...(invoiceDocumentId && { invoiceDocumentId }),
-    };
-
-    setDocumentNonBlocking(newIncomeRef, newIncome, {});
-
-    toast({
-      title: "Income Added",
-      description: `Successfully recorded ${formatCurrency(data.amount)}.`,
-    });
-    setIsSheetOpen(false);
-    form.reset();
-  }
 
   const handleDeleteClick = (income: Income) => {
     setIncomeToDelete(income);
@@ -277,10 +250,7 @@ export default function IncomePage() {
       <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
         <SheetContent className="sm:max-w-lg">
           <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              className="flex h-full flex-col"
-            >
+            <form action={formAction} className="flex h-full flex-col">
               <SheetHeader>
                 <SheetTitle>Add New Income</SheetTitle>
                 <SheetDescription>
@@ -330,53 +300,37 @@ export default function IncomePage() {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="e.g., Sale of 500 units"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <Input
+                      name="description"
+                      placeholder="e.g., Sale of 500 units"
+                      required
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
 
-                <FormField
-                  control={form.control}
-                  name="client"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Client</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="e.g., ACME Corporation"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <FormItem>
+                  <FormLabel>Client</FormLabel>
+                  <FormControl>
+                    <Input
+                      name="client"
+                      placeholder="e.g., ACME Corporation"
+                      required
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
 
-                <FormField
-                  control={form.control}
-                  name="amount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Amount</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="0.00" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <FormItem>
+                  <FormLabel>Amount</FormLabel>
+                  <FormControl>
+                    <Input name="amount" type="number" placeholder="0.00" required />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
 
                 <FormField
                   control={form.control}
@@ -387,6 +341,7 @@ export default function IncomePage() {
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value}
+                        name="category"
                       >
                         <FormControl>
                           <SelectTrigger>
@@ -408,30 +363,24 @@ export default function IncomePage() {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="invoice"
-                  render={() => (
-                    <FormItem>
-                      <FormLabel>Attach Invoice (PDF)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="file"
-                          accept=".pdf"
-                          {...form.register("invoice")}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <FormItem>
+                  <FormLabel>Attach Invoice (PDF)</FormLabel>
+                  <FormControl>
+                    <Input
+                      name="invoice"
+                      type="file"
+                      accept=".pdf"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               </div>
 
               <SheetFooter>
                 <Button variant="outline" type="button" onClick={() => setIsSheetOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isUploading}>{isUploading ? 'Saving...' : 'Save Income'}</Button>
+                <SubmitButton />
               </SheetFooter>
             </form>
           </Form>
@@ -465,3 +414,5 @@ export default function IncomePage() {
     </div>
   );
 }
+
+    
