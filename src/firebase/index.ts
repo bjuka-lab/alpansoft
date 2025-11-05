@@ -3,7 +3,7 @@
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth, signInWithCustomToken } from 'firebase/auth';
+import { getAuth, signInWithCustomToken, getIdToken } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage';
 import Cookies from 'js-cookie';
@@ -38,15 +38,19 @@ export function initializeFirebase() {
 export function getSdks(firebaseApp: FirebaseApp) {
   const auth = getAuth(firebaseApp);
   
-  // Custom token sign-in logic
+  // This logic is for server-side rendering session management.
+  // The onAuthStateChanged listener in provider.tsx handles client-side user state.
   if (typeof window !== 'undefined') {
-    const sessionCookie = Cookies.get('session');
-    if (sessionCookie && !auth.currentUser) {
-      signInWithCustomToken(auth, sessionCookie).catch((error) => {
-        console.error("Error signing in with custom token:", error);
+    auth.onIdTokenChanged(async (user) => {
+      if (user) {
+        const token = await user.getIdToken();
+        // Here you could sync the token with your server/cookie if needed,
+        // but createSessionCookie action handles this server-side.
+      } else {
+        // User is signed out, clear the cookie.
         Cookies.remove('session');
-      });
-    }
+      }
+    });
   }
 
   return {
@@ -66,4 +70,3 @@ export * from './non-blocking-login';
 export * from './errors';
 export * from './error-emitter';
 export * from './storage/use-storage';
-
