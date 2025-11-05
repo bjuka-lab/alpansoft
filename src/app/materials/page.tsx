@@ -72,6 +72,7 @@ const addMaterialBillSchema = z.object({
     required_error: "A date is required.",
   }),
   description: z.string().min(1, "Supplier is required."),
+  client: z.string().min(1, "Client is required."),
   amount: z.coerce.number().positive("Value must be a positive number."),
   attachment: z.any().optional(),
 });
@@ -108,6 +109,10 @@ export default function MaterialsPage() {
 
   const form = useForm<AddMaterialBillFormValues>({
     resolver: zodResolver(addMaterialBillSchema),
+    defaultValues: {
+        description: "",
+        client: "",
+    }
   });
 
   async function onSubmit(data: AddMaterialBillFormValues) {
@@ -137,6 +142,7 @@ export default function MaterialsPage() {
       id: newDocId,
       date: data.date,
       description: data.description,
+      client: data.client,
       amount: data.amount,
       category: "Materials",
       status: "Unpaid",
@@ -211,6 +217,7 @@ export default function MaterialsPage() {
               <TableRow>
                 <TableHead>Date</TableHead>
                 <TableHead>Supplier</TableHead>
+                <TableHead>Client</TableHead>
                 <TableHead className="text-right">Value</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -219,7 +226,7 @@ export default function MaterialsPage() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">
+                  <TableCell colSpan={6} className="text-center">
                     Loading...
                   </TableCell>
                 </TableRow>
@@ -234,6 +241,7 @@ export default function MaterialsPage() {
                     >
                       {expense.description}
                     </TableCell>
+                    <TableCell>{expense.client}</TableCell>
                     <TableCell
                       className="text-right"
                     >
@@ -356,6 +364,19 @@ export default function MaterialsPage() {
                 />
                 <FormField
                   control={form.control}
+                  name="client"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Client</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., ACME Corp" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
                   name="amount"
                   render={({ field }) => (
                     <FormItem>
@@ -419,3 +440,5 @@ export default function MaterialsPage() {
     </div>
   );
 }
+
+    
