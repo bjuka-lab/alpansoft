@@ -301,37 +301,36 @@ export default function IncomePage() {
                   )}
                 />
 
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <Input
-                      name="description"
-                      placeholder="e.g., Sale of 500 units"
-                      required
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description</Label>
+                  <Input
+                    id="description"
+                    name="description"
+                    placeholder="e.g., Sale of 500 units"
+                    required
+                  />
+                </div>
 
-                <FormItem>
-                  <FormLabel>Client</FormLabel>
-                  <FormControl>
-                    <Input
-                      name="client"
-                      placeholder="e.g., ACME Corporation"
-                      required
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                <div className="space-y-2">
+                  <Label htmlFor="client">Client</Label>
+                  <Input
+                    id="client"
+                    name="client"
+                    placeholder="e.g., ACME Corporation"
+                    required
+                  />
+                </div>
 
-                <FormItem>
-                  <FormLabel>Amount</FormLabel>
-                  <FormControl>
-                    <Input name="amount" type="number" placeholder="0.00" required />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                <div className="space-y-2">
+                  <Label htmlFor="amount">Amount</Label>
+                  <Input
+                    id="amount"
+                    name="amount"
+                    type="number"
+                    placeholder="0.00"
+                    required
+                  />
+                </div>
 
                 <FormField
                   control={form.control}
@@ -364,17 +363,15 @@ export default function IncomePage() {
                   )}
                 />
 
-                <FormItem>
-                  <FormLabel>Attach Invoice (PDF)</FormLabel>
-                  <FormControl>
-                    <Input
-                      name="invoice"
-                      type="file"
-                      accept=".pdf"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                <div className="space-y-2">
+                  <Label htmlFor="invoice">Attach Invoice (PDF)</Label>
+                  <Input
+                    id="invoice"
+                    name="invoice"
+                    type="file"
+                    accept=".pdf"
+                  />
+                </div>
               </div>
 
               <SheetFooter>
