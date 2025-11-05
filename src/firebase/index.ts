@@ -1,10 +1,12 @@
+
 'use client';
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, signInWithCustomToken } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage';
+import Cookies from 'js-cookie';
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
@@ -34,9 +36,22 @@ export function initializeFirebase() {
 }
 
 export function getSdks(firebaseApp: FirebaseApp) {
+  const auth = getAuth(firebaseApp);
+  
+  // Custom token sign-in logic
+  if (typeof window !== 'undefined') {
+    const sessionCookie = Cookies.get('session');
+    if (sessionCookie && !auth.currentUser) {
+      signInWithCustomToken(auth, sessionCookie).catch((error) => {
+        console.error("Error signing in with custom token:", error);
+        Cookies.remove('session');
+      });
+    }
+  }
+
   return {
     firebaseApp,
-    auth: getAuth(firebaseApp),
+    auth: auth,
     firestore: getFirestore(firebaseApp),
     storage: getStorage(firebaseApp)
   };
@@ -51,3 +66,4 @@ export * from './non-blocking-login';
 export * from './errors';
 export * from './error-emitter';
 export * from './storage/use-storage';
+
