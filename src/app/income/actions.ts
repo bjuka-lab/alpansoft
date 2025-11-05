@@ -21,7 +21,7 @@ if (!getApps().length) {
 }
 
 const firestore = getFirestore();
-const storage = getStorage().bucket();
+const storage = getStorage().bucket('studio-4894116963-2dc5e.appspot.com');
 
 /**
  * Securely gets the authenticated user from the session cookie.
