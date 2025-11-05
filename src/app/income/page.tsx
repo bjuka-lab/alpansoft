@@ -2,7 +2,8 @@
 "use client";
 
 import * as React from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useFormStatus } from "react-dom";
+import { useActionState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -116,7 +117,7 @@ export default function IncomePage() {
   );
   const { toast } = useToast();
   const { firestore, user } = useFirebase();
-  const [formState, formAction] = useFormState(addIncome, initialState);
+  const [formState, formAction] = useActionState(addIncome, initialState);
 
   const incomesRef = useMemoFirebase(
     () =>
@@ -414,5 +415,3 @@ export default function IncomePage() {
     </div>
   );
 }
-
-    
