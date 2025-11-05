@@ -1,0 +1,44 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Helper function to check for authenticated users
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Helper function to check if the user is the owner of the path
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Rules for income invoices
+    // Allow users to write to their own income invoice folder.
+    match /invoices/income/{userId}/{incomeId}/{fileName} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Rules for material attachments
+    // Allow users to write to their own material attachments folder.
+    match /attachments/materials/{userId}/{expenseId}/{fileName} {
+      allow read, write: if isOwner(userId);
+    }
+    
+    // Rules for bank and leasing attachments
+    // Allow users to write to their own bank and leasing attachments folder.
+    match /attachments/bank-and-leasing/{userId}/{expenseId}/{fileName} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Rules for tax attachments
+    // Allow users to write to their own tax attachments folder.
+    match /attachments/tax/{userId}/{expenseId}/{fileName} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Deny all other paths by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
