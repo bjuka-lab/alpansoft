@@ -93,6 +93,11 @@ const paymentAlerts = [
 export async function seedDatabase(db: Firestore, userId: string) {
   const batch = writeBatch(db);
 
+  // Set a document for the user to ensure the path exists for rules.
+  // This is often a good practice.
+  const userDocRef = doc(db, "users", userId);
+  batch.set(userDocRef, { seeded: new Date() }, { merge: true });
+
   // Seed Incomes
   const incomesCol = collection(db, "users", userId, "incomes");
   incomes.forEach((income) => {
