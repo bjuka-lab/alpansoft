@@ -3,7 +3,6 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { collection, doc, setDoc } from 'firebase/firestore';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
@@ -12,7 +11,7 @@ import { cookies } from 'next/headers';
 
 import type { Document } from '@/lib/data';
 
-// Initialize Firebase Admin SDK
+// Ensure Firebase Admin is initialized
 if (!getApps().length) {
   initializeApp({
     projectId: 'studio-4894116963-2dc5e',
@@ -20,19 +19,14 @@ if (!getApps().length) {
   });
 }
 
-const firestore = getFirestore();
-const storage = getStorage().bucket('studio-4894116963-2dc5e.appspot.com');
-
 /**
- * Securely gets the authenticated user from the session cookie.
+ * Securely gets the authenticated user's UID from the session cookie.
  * @returns The user's UID or null if not authenticated.
  */
 async function getAuthenticatedUser() {
   try {
     const sessionCookie = cookies().get('session')?.value;
-    if (!sessionCookie) {
-      return null;
-    }
+    if (!sessionCookie) return null;
     const decodedToken = await getAuth().verifySessionCookie(sessionCookie, true);
     return decodedToken.uid;
   } catch (error) {
@@ -90,6 +84,9 @@ export async function addIncome(prevState: any, formData: FormData) {
 
   const { invoice, ...incomeData } = validatedFields.data;
   let invoiceDocumentId: string | undefined = undefined;
+  
+  const firestore = getFirestore();
+  const storage = getStorage().bucket('studio-4894116963-2dc5e.appspot.com');
 
   const incomesRef = collection(firestore, 'users', userId, 'incomes');
   const newIncomeRef = doc(incomesRef);
@@ -99,18 +96,15 @@ export async function addIncome(prevState: any, formData: FormData) {
     if (invoice && invoice.size > 0) {
       const filePath = `invoices/income/${userId}/${newIncomeId}/${invoice.name}`;
       const file = storage.file(filePath);
-
       const fileBuffer = Buffer.from(await invoice.arrayBuffer());
 
       await file.save(fileBuffer, {
-        metadata: {
-          contentType: invoice.type,
-        },
+        metadata: { contentType: invoice.type },
       });
-      const invoiceUrl = await file.getSignedUrl({
+      const [invoiceUrl] = await file.getSignedUrl({
         action: 'read',
-        expires: '03-09-2491', // Far-future expiration date
-      }).then(urls => urls[0]);
+        expires: '03-09-2491',
+      });
       
       const documentsRef = collection(firestore, 'users', userId, 'incomes', newIncomeId, 'documents');
       const newDocRef = doc(documentsRef);
@@ -122,10 +116,10 @@ export async function addIncome(prevState: any, formData: FormData) {
         fileType: invoice.type,
         fileSize: invoice.size,
         storageLocation: invoiceUrl,
-        userId: userId, // Ensure userId is stored in the document
+        userId: userId,
       };
 
-      await setDoc(newDocRef, newDocument);
+      await newDocRef.set(newDocument);
     }
 
     const newIncome: Income = {
@@ -135,7 +129,7 @@ export async function addIncome(prevState: any, formData: FormData) {
       userId: userId,
     };
 
-    await setDoc(newIncomeRef, newIncome);
+    await newIncomeRef.set(newIncome);
 
     revalidatePath('/income');
     return {

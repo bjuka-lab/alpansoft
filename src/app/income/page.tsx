@@ -259,7 +259,7 @@ export default function IncomePage() {
                   Enter the details of the new income received.
                 </SheetDescription>
               </SheetHeader>
-              <div className="flex-1 space-y-4 py-4">
+              <div className="flex-1 space-y-4 py-4 overflow-y-auto pr-4">
                 <FormField
                   control={form.control}
                   name="date"
