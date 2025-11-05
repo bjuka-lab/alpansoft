@@ -3,21 +3,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { initializeApp, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { getAuthenticatedUser } from '@/app/auth/actions';
 
 import type { Document } from '@/lib/data';
 
-// Ensure Firebase Admin is initialized for Firestore/Storage access
-// Note: Auth is handled by the centralized getAuthenticatedUser function
-if (!getApps().length) {
-  initializeApp({
-    projectId: 'studio-4894116963-2dc5e',
-    storageBucket: 'studio-4894116963-2dc5e.appspot.com',
-  });
-}
 
 const addIncomeSchema = z.object({
   date: z.coerce.date(),

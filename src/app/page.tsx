@@ -1,9 +1,9 @@
-
 "use client";
 
 import * as React from "react";
-import { useFirebase } from "@/firebase";
-import { seedDatabase } from "@/lib/seed";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
+import { seedDatabaseAction } from "@/app/actions/seed";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
@@ -12,47 +12,40 @@ import { MaterialsChart } from "@/components/dashboard/materials-chart";
 import { PaymentAlerts } from "@/components/dashboard/payment-alerts";
 import { PageHeader } from "@/components/shared/page-header";
 
-export default function DashboardPage() {
-  const { firestore, user } = useFirebase();
-  const { toast } = useToast();
-  const [isSeeding, setIsSeeding] = React.useState(false);
+const initialState = {
+  message: "",
+};
 
-  const handleSeed = async () => {
-    if (!firestore || !user) {
+function SeedButton() {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" disabled={pending}>
+      {pending ? "Seeding..." : "Seed Sample Data"}
+    </Button>
+  );
+}
+
+export default function DashboardPage() {
+  const { toast } = useToast();
+  const [state, formAction] = useActionState(seedDatabaseAction, initialState);
+
+  React.useEffect(() => {
+    if (state?.message) {
       toast({
-        title: "Error",
-        description: "You must be logged in to seed the database.",
-        variant: "destructive",
+        title: "Database Seeding",
+        description: state.message,
       });
-      return;
     }
-    setIsSeeding(true);
-    try {
-      await seedDatabase(firestore, user.uid);
-      toast({
-        title: "Success",
-        description: "Sample data has been added to your database.",
-      });
-    } catch (error) {
-      console.error("Error seeding database:", error);
-      toast({
-        title: "Error",
-        description: "Failed to seed the database.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSeeding(false);
-    }
-  };
+  }, [state, toast]);
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Dashboard"
         actions={
-          <Button onClick={handleSeed} disabled={isSeeding}>
-            {isSeeding ? "Seeding..." : "Seed Sample Data"}
-          </Button>
+          <form action={formAction}>
+            <SeedButton />
+          </form>
         }
       />
       <SummaryCards />
@@ -63,5 +56,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    
