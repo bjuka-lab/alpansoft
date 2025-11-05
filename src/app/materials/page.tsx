@@ -115,13 +115,14 @@ export default function MaterialsPage() {
     if (!expensesRef || !user) return;
 
     const newDocRef = doc(expensesRef);
+    const newDocId = newDocRef.id;
     let attachmentUrl = "";
 
     if (data.attachment && data.attachment.length > 0) {
       try {
         attachmentUrl = await uploadFile(
           data.attachment[0],
-          `attachments/materials/${user.uid}/${newDocRef.id}`
+          `attachments/materials/${user.uid}/${newDocId}`
         );
       } catch (error) {
         toast({
@@ -134,7 +135,7 @@ export default function MaterialsPage() {
     }
 
     const newMaterialBill: Expense = {
-      id: newDocRef.id,
+      id: newDocId,
       date: data.date,
       description: data.description,
       amount: data.amount,
@@ -160,7 +161,8 @@ export default function MaterialsPage() {
   };
 
   const handleRowClick = (expenseId: string) => {
-    router.push(`/materials/${expenseId}`);
+    // This functionality is currently disabled as it relied on mock data.
+    // router.push(`/materials/${expenseId}`);
   };
 
   const handleStatusChange = (id: string, status: "Paid" | "Unpaid") => {
@@ -227,27 +229,20 @@ export default function MaterialsPage() {
               ) : (
                 (filteredExpenses || []).map((expense) => (
                   <TableRow key={expense.id}>
-                    <TableCell
-                      onClick={() => handleRowClick(expense.id)}
-                      className="cursor-pointer"
-                    >
+                    <TableCell>
                       {expense.date ? format(new Date(expense.date.seconds * 1000), "LLL dd, y") : 'N/A'}
                     </TableCell>
                     <TableCell
-                      onClick={() => handleRowClick(expense.id)}
-                      className="font-medium cursor-pointer"
+                      className="font-medium"
                     >
                       {expense.description}
                     </TableCell>
                     <TableCell
-                      onClick={() => handleRowClick(expense.id)}
-                      className="cursor-pointer"
                     >
                       {expense.client || "-"}
                     </TableCell>
                     <TableCell
-                      onClick={() => handleRowClick(expense.id)}
-                      className="text-right cursor-pointer"
+                      className="text-right"
                     >
                       {formatCurrency(expense.amount)}
                     </TableCell>
@@ -444,3 +439,5 @@ export default function MaterialsPage() {
     </div>
   );
 }
+
+    

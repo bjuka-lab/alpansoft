@@ -89,7 +89,7 @@ type AddBillFormValues = z.infer<typeof addBillSchema>;
 
 type BankAndLeasingBill = {
   id: string;
-  date: Date;
+  date: any;
   description: string;
   category: "Credit Installments" | "Leasing";
   amount: number;
@@ -125,13 +125,14 @@ export default function BankAndLeasingPage() {
     if (!expensesRef || !user) return;
 
     const newDocRef = doc(expensesRef);
+    const newDocId = newDocRef.id;
     let attachmentUrl = "";
 
     if (data.attachment && data.attachment.length > 0) {
       try {
         attachmentUrl = await uploadFile(
           data.attachment[0],
-          `attachments/bank-and-leasing/${user.uid}/${newDocRef.id}`
+          `attachments/bank-and-leasing/${user.uid}/${newDocId}`
         );
       } catch (error) {
         toast({
@@ -144,7 +145,7 @@ export default function BankAndLeasingPage() {
     }
 
     const newBill: BankAndLeasingBill = {
-      id: newDocRef.id,
+      id: newDocId,
       date: data.date,
       description: data.description,
       amount: data.amount,
@@ -428,7 +429,7 @@ export default function BankAndLeasingPage() {
                           accept=".pdf"
                           {...form.register("attachment")}
                         />
-                      </FormControl>
+FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -472,3 +473,5 @@ export default function BankAndLeasingPage() {
     </div>
   );
 }
+
+    

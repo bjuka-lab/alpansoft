@@ -116,13 +116,14 @@ export default function TaxPage() {
     if (!expensesRef || !user) return;
 
     const newDocRef = doc(expensesRef);
+    const newDocId = newDocRef.id;
     let attachmentUrl = "";
 
     if (data.attachment && data.attachment.length > 0) {
       try {
         attachmentUrl = await uploadFile(
           data.attachment[0],
-          `attachments/tax/${user.uid}/${newDocRef.id}`
+          `attachments/tax/${user.uid}/${newDocId}`
         );
       } catch (error) {
         toast({
@@ -135,7 +136,7 @@ export default function TaxPage() {
     }
 
     const newBill: TaxBill = {
-      id: newDocRef.id,
+      id: newDocId,
       date: data.date,
       description: data.description,
       amount: data.amount,
@@ -430,3 +431,5 @@ export default function TaxPage() {
     </div>
   );
 }
+
+    
