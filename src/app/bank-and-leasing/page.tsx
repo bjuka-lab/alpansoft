@@ -429,7 +429,7 @@ export default function BankAndLeasingPage() {
                           accept=".pdf"
                           {...form.register("attachment")}
                         />
-FormControl>
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -473,5 +473,3 @@ FormControl>
     </div>
   );
 }
-
-    
